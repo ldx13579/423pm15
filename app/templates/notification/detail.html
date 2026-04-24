@@ -22,7 +22,14 @@
             <div class="card-body">
                 <h4 class="card-title mb-3">{{ notification.title }}</h4>
                 <div class="card-text">
-                    {{ notification.content }}
+                    {% if notification.content %}
+                        {{ notification.content }}
+                    {% else %}
+                        <p class="text-muted">
+                            <i class="bi bi-info-circle"></i> 
+                            此通知暂无详细内容，请查看关联项目了解更多信息。
+                        </p>
+                    {% endif %}
                 </div>
                 
                 {% if notification.related_type and notification.related_id %}

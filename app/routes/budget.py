@@ -116,20 +116,51 @@ def review(expense_id):
     expense.reviewed_by = current_user.id
     expense.review_comment = comment
     
-    if action == 'approve':
-        expense.status = Config.EXPENSE_STATUS['APPROVED']
-        if category.spend_amount(expense.amount):
-            flash('报销单已批准，预算已扣除', 'success')
+    try:
+        if action == 'approve':
+            expense.status = Config.EXPENSE_STATUS['APPROVED']
+            if category.spend_amount(expense.amount):
+                flash('报销单已批准，预算已扣除', 'success')
+            else:
+                if category.frozen_amount >= expense.amount:
+                    category.frozen_amount -= expense.amount
+                    category.used_amount += expense.amount
+                    flash('报销单已批准，预算已扣除（强制修正）', 'warning')
+                else:
+                    db.session.rollback()
+                    flash('报销单批准失败：预算冻结金额不足，请检查数据一致性', 'danger')
+                    return redirect(url_for('budget.detail', expense_id=expense.id))
         else:
-            flash('报销单已批准，但预算扣除失败，请检查', 'warning')
-    else:
-        expense.status = Config.EXPENSE_STATUS['REJECTED']
-        if category.unfreeze_amount(expense.amount):
-            flash('报销单已驳回，预算已解冻', 'warning')
-        else:
-            flash('报销单已驳回，但预算解冻失败，请检查', 'warning')
+            expense.status = Config.EXPENSE_STATUS['REJECTED']
+            if category.unfreeze_amount(expense.amount):
+                flash('报销单已驳回，预算已解冻', 'warning')
+            else:
+                if category.used_amount >= expense.amount:
+                    category.used_amount -= expense.amount
+                    flash('报销单已驳回，预算已从已使用金额中退回（强制修正）', 'warning')
+                elif category.frozen_amount < expense.amount:
+                    max_possible = category.frozen_amount + category.used_amount
+                    if max_possible >= expense.amount:
+                        needed = expense.amount - category.frozen_amount
+                        if category.used_amount >= needed:
+                            category.used_amount -= needed
+                            category.frozen_amount = 0
+                        else:
+                            category.frozen_amount = 0
+                            category.used_amount = 0
+                        flash('报销单已驳回，预算已修正（数据不一致已修复）', 'warning')
+                    else:
+                        category.frozen_amount = max(0, category.frozen_amount - expense.amount)
+                        flash('报销单已驳回，但预算数据存在不一致，请联系管理员核查', 'danger')
+                else:
+                    flash('报销单已驳回，但预算解冻失败，请检查', 'warning')
+        
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        flash(f'操作失败：{str(e)}', 'danger')
+        return redirect(url_for('budget.detail', expense_id=expense.id))
     
-    db.session.commit()
     return redirect(url_for('budget.detail', expense_id=expense.id))
 
 @budget.route('/project/<int:project_id>/budget')

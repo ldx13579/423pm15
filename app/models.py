@@ -9,6 +9,7 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(128))
+    password_version = db.Column(db.Integer, default=1)
     role = db.Column(db.String(20), default=Config.ROLE['RESEARCHER'])
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -21,6 +22,10 @@ class User(UserMixin, db.Model):
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
+        if self.password_version is None:
+            self.password_version = 1
+        else:
+            self.password_version += 1
     
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)

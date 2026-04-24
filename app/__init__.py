@@ -1,15 +1,28 @@
-from flask import Flask
+from flask import Flask, session, redirect, url_for, flash
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
-from flask_login import LoginManager
+from flask_login import LoginManager, current_user, logout_user
 from flask_mail import Mail
 from config import Config
 import os
+from functools import wraps
 
 db = SQLAlchemy()
 migrate = Migrate()
 login_manager = LoginManager()
 mail = Mail()
+
+def check_password_version(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if current_user.is_authenticated:
+            session_version = session.get('password_version', 1)
+            if current_user.password_version != session_version:
+                logout_user()
+                flash('您的密码已在其他设备上修改，请重新登录', 'warning')
+                return redirect(url_for('auth.login'))
+        return f(*args, **kwargs)
+    return decorated_function
 
 def create_app(config_class=Config):
     app = Flask(__name__)
@@ -33,6 +46,9 @@ def create_app(config_class=Config):
     from app.routes.equipment import equipment
     from app.routes.notification import notification
     from app.routes.main import main
+    
+    for bp in [auth, project, budget, achievement, equipment, notification, main]:
+        bp.before_request(check_password_version)
     
     app.register_blueprint(auth, url_prefix='/auth')
     app.register_blueprint(project, url_prefix='/project')

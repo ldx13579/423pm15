@@ -24,9 +24,43 @@
                 </span>
             </div>
         </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">统计信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center g-2">
+                    <div class="col-6">
+                        <div class="border rounded p-2">
+                            <h5 class="text-primary mb-0">{{ current_user.projects.count() }}</h5>
+                            <small class="text-muted">项目总数</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2">
+                            <h5 class="text-success mb-0">{{ current_user.expenses.count() }}</h5>
+                            <small class="text-muted">报销记录</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2">
+                            <h5 class="text-warning mb-0">{{ current_user.achievements.count() }}</h5>
+                            <small class="text-muted">成果数量</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2">
+                            <h5 class="text-info mb-0">{{ current_user.equipment_reservations.count() }}</h5>
+                            <small class="text-muted">设备预约</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     <div class="col-md-8">
-        <div class="card">
+        <div class="card mb-4">
             <div class="card-header">
                 <h5 class="card-title mb-0">个人信息</h5>
             </div>
@@ -57,37 +91,60 @@
             </div>
         </div>
 
-        <div class="card mt-4">
+        <div class="card mb-4">
             <div class="card-header">
-                <h5 class="card-title mb-0">统计信息</h5>
+                <h5 class="card-title mb-0">修改邮箱</h5>
             </div>
             <div class="card-body">
-                <div class="row text-center">
-                    <div class="col-md-3">
-                        <div class="border rounded p-3">
-                            <h3 class="text-primary">{{ current_user.projects.count() }}</h3>
-                            <small class="text-muted">项目总数</small>
+                <form method="POST" action="{{ url_for('auth.profile') }}">
+                    <input type="hidden" name="action" value="update_email">
+                    <div class="row align-items-end">
+                        <div class="col-md-8">
+                            <label for="new_email" class="form-label">新邮箱</label>
+                            <input type="email" class="form-control" id="new_email" name="new_email" 
+                                   value="{{ current_user.email }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-save"></i> 更新邮箱
+                            </button>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="border rounded p-3">
-                            <h3 class="text-success">{{ current_user.expenses.count() }}</h3>
-                            <small class="text-muted">报销记录</small>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="border rounded p-3">
-                            <h3 class="text-warning">{{ current_user.achievements.count() }}</h3>
-                            <small class="text-muted">成果数量</small>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="border rounded p-3">
-                            <h3 class="text-info">{{ current_user.equipment_reservations.count() }}</h3>
-                            <small class="text-muted">设备预约</small>
-                        </div>
-                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">修改密码</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i> 
+                    修改密码后，所有已登录的设备将需要重新登录。
                 </div>
+                <form method="POST" action="{{ url_for('auth.profile') }}">
+                    <input type="hidden" name="action" value="change_password">
+                    <div class="mb-3">
+                        <label for="current_password" class="form-label">当前密码 <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="current_password" name="current_password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label">新密码 <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="new_password" name="new_password" 
+                               required minlength="6">
+                        <small class="text-muted">密码长度至少6位</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirm_password" class="form-label">确认新密码 <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-shield-lock"></i> 修改密码
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

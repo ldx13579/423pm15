@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify
 from flask_login import login_required, current_user
-from app.models import Equipment, EquipmentReservation, EquipmentUsage
+from app.models import Equipment, EquipmentReservation, EquipmentUsage, Notification
 from app import db
 from datetime import datetime, timedelta
 from werkzeug.utils import secure_filename
@@ -184,24 +184,53 @@ def reserve(equipment_id):
             flash(f'预约时长不能超过 {eq.max_reservation_days} 天', 'danger')
             return redirect(url_for('equipment.reserve', equipment_id=equipment_id))
         
-        if check_time_conflict(equipment_id, start_datetime, end_datetime):
-            flash('该时间段已被预约，请选择其他时间', 'danger')
+        try:
+            db.session.begin_nested()
+            
+            conflict = check_time_conflict(equipment_id, start_datetime, end_datetime)
+            if conflict:
+                db.session.rollback()
+                flash('该时间段已被预约，请选择其他时间', 'danger')
+                return redirect(url_for('equipment.reserve', equipment_id=equipment_id))
+            
+            reservation = EquipmentReservation(
+                equipment_id=equipment_id,
+                user_id=current_user.id,
+                start_time=start_datetime,
+                end_time=end_datetime,
+                purpose=purpose,
+                status='reserved'
+            )
+            
+            db.session.add(reservation)
+            db.session.flush()
+            
+            conflict_after = check_time_conflict(equipment_id, start_datetime, end_datetime, exclude_reservation_id=reservation.id)
+            if conflict_after:
+                db.session.rollback()
+                flash('该时间段已被其他用户预约，请选择其他时间', 'danger')
+                return redirect(url_for('equipment.reserve', equipment_id=equipment_id))
+            
+            db.session.commit()
+            
+            notification = Notification(
+                user_id=current_user.id,
+                notification_type=Config.NOTIFICATION_TYPE['EQUIPMENT_RESERVATION'],
+                title=f'设备预约成功：{eq.name}',
+                content=f'您已成功预约设备「{eq.name}」，预约时间：{start_datetime.strftime("%Y-%m-%d %H:%M")} 至 {end_datetime.strftime("%Y-%m-%d %H:%M")}。请按时使用设备。',
+                related_type='equipment_reservation',
+                related_id=reservation.id
+            )
+            db.session.add(notification)
+            db.session.commit()
+            
+            flash('设备预约成功', 'success')
+            return redirect(url_for('equipment.reservation_detail', reservation_id=reservation.id))
+            
+        except Exception as e:
+            db.session.rollback()
+            flash(f'预约失败：{str(e)}', 'danger')
             return redirect(url_for('equipment.reserve', equipment_id=equipment_id))
-        
-        reservation = EquipmentReservation(
-            equipment_id=equipment_id,
-            user_id=current_user.id,
-            start_time=start_datetime,
-            end_time=end_datetime,
-            purpose=purpose,
-            status='reserved'
-        )
-        
-        db.session.add(reservation)
-        db.session.commit()
-        
-        flash('设备预约成功', 'success')
-        return redirect(url_for('equipment.reservation_detail', reservation_id=reservation.id))
     
     return render_template('equipment/reserve.html', equipment=eq)
 
@@ -242,6 +271,17 @@ def cancel_reservation(reservation_id):
         return redirect(url_for('equipment.reservation_detail', reservation_id=reservation_id))
     
     reservation.status = 'cancelled'
+    db.session.commit()
+    
+    notification = Notification(
+        user_id=reservation.user_id,
+        notification_type=Config.NOTIFICATION_TYPE['EQUIPMENT_RESERVATION'],
+        title=f'设备预约已取消：{reservation.equipment.name}',
+        content=f'您预约的设备「{reservation.equipment.name}」已被取消。原预约时间：{reservation.start_time.strftime("%Y-%m-%d %H:%M")} 至 {reservation.end_time.strftime("%Y-%m-%d %H:%M")}。',
+        related_type='equipment_reservation',
+        related_id=reservation.id
+    )
+    db.session.add(notification)
     db.session.commit()
     
     flash('预约已取消', 'success')
