@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}未读通知 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3">未读通知</h1>
+    <div>
+        <form method="POST" action="{{ url_for('notification.mark_read') }}" style="display:inline;">
+            <button type="submit" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-check2-all"></i> 全部标记已读
+            </button>
+        </form>
+        <a href="{{ url_for('notification.list_notifications') }}" class="btn btn-outline-secondary btn-sm ms-2">
+            <i class="bi bi-list"></i> 全部通知
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if notifications %}
+        <div class="list-group list-group-flush">
+            {% for notification in notifications %}
+            <a href="{{ url_for('notification.detail', notification_id=notification.id) }}" 
+               class="list-group-item list-group-item-action bg-light">
+                <div class="d-flex w-100 justify-content-between">
+                    <h6 class="mb-1">
+                        <span class="badge bg-primary me-2">新</span>
+                        {{ notification.title }}
+                    </h6>
+                    <small class="text-muted">
+                        {{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </small>
+                </div>
+                <p class="mb-1 text-muted small">{{ notification.content|truncate(150) }}</p>
+                <small class="text-muted">
+                    <i class="bi bi-tag"></i> {{ notification.get_type_display() }}
+                </small>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-check-circle text-success display-1"></i>
+            <h5 class="text-muted mt-3">暂无未读通知</h5>
+            <p class="text-muted">您的所有通知都已阅读</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

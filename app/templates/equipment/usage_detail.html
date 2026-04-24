@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}使用记录详情 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('equipment.list_equipment') }}">设备管理</a></li>
+                <li class="breadcrumb-item active">使用记录详情</li>
+            </ol>
+        </nav>
+        <h1 class="h3 mb-0">设备使用记录</h1>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">使用详情</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 150px;">设备名称</th>
+                        <td>
+                            <a href="{{ url_for('equipment.detail', equipment_id=usage.equipment_id) }}">
+                                {{ usage.equipment.name }}
+                            </a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>使用人</th>
+                        <td>{{ usage.reserver.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>关联预约</th>
+                        <td>
+                            {% if usage.reservation %}
+                            <a href="{{ url_for('equipment.reservation_detail', reservation_id=usage.reservation_id) }}">
+                                查看预约 #{{ usage.reservation_id }}
+                            </a>
+                            {% else %}
+                            <span class="text-muted">无预约（临时使用）</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>开始时间</th>
+                        <td>{{ usage.start_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    </tr>
+                    <tr>
+                        <th>结束时间</th>
+                        <td>
+                            {% if usage.end_time %}
+                            {{ usage.end_time.strftime('%Y-%m-%d %H:%M:%S') }}
+                            {% else %}
+                            <span class="text-warning">
+                                <i class="bi bi-play-circle"></i> 使用中
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>实际使用时长</th>
+                        <td>
+                            {% if usage.actual_minutes %}
+                            {% set hours = usage.actual_minutes // 60 %}
+                            {% set minutes = usage.actual_minutes % 60 %}
+                            {% if hours > 0 %}
+                            {{ hours }} 小时
+                            {% endif %}
+                            {{ minutes }} 分钟
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>使用备注</th>
+                        <td>{{ usage.notes|default('-') }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        {% if not usage.end_time and (usage.user_id == current_user.id or current_user.is_admin()) %}
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-exclamation-triangle"></i> 结束使用
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">设备正在使用中，请确认使用完成后结束使用。</p>
+                <form method="POST" action="{{ url_for('equipment.end_usage', usage_id=usage.id) }}">
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">使用备注</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3"
+                                  placeholder="请输入使用情况说明或备注..."></textarea>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-danger btn-lg">
+                            <i class="bi bi-stop-circle"></i> 结束使用
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
