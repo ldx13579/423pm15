@@ -34,11 +34,8 @@
                     </small>
                 </div>
                 <p class="mb-1 text-muted small">
-                    {% if notification.content %}
-                        {{ notification.content|truncate(150) }}
-                    {% else %}
-                        <span class="text-muted"><i class="bi bi-info-circle"></i> 点击查看详情</span>
-                    {% endif %}
+                    {% set safe_content = notification.get_safe_content() %}
+                    {{ safe_content|truncate(150) }}
                 </p>
                 <small class="text-muted">
                     <i class="bi bi-tag"></i> {{ notification.get_type_display() }}

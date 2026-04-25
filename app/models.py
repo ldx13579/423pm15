@@ -247,12 +247,14 @@ class EquipmentUsage(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 class Notification(db.Model):
+    DEFAULT_CONTENT = '暂无详细内容，请查看关联项目了解更多信息。'
+    
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     
     notification_type = db.Column(db.String(50), nullable=False)
     title = db.Column(db.String(200), nullable=False)
-    content = db.Column(db.Text)
+    content = db.Column(db.Text, default=DEFAULT_CONTENT)
     
     related_type = db.Column(db.String(50))
     related_id = db.Column(db.Integer)
@@ -262,6 +264,11 @@ class Notification(db.Model):
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     read_at = db.Column(db.DateTime)
+    
+    def get_safe_content(self):
+        if self.content and self.content.strip():
+            return self.content
+        return self.DEFAULT_CONTENT
     
     def get_type_display(self):
         type_map = {

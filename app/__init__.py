@@ -1,7 +1,7 @@
-from flask import Flask, session, redirect, url_for, flash
+from flask import Flask, session, redirect, url_for, flash, request, g
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
-from flask_login import LoginManager, current_user, logout_user
+from flask_login import LoginManager, current_user, logout_user, login_user
 from flask_mail import Mail
 from config import Config
 import os
@@ -16,11 +16,19 @@ def check_password_version(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if current_user.is_authenticated:
-            session_version = session.get('password_version', 1)
-            if current_user.password_version != session_version:
+            if 'password_version' not in session:
                 logout_user()
+                session.clear()
+                flash('您的登录状态已过期，请重新登录', 'warning')
+                return redirect(url_for('auth.login'))
+            
+            session_version = session.get('password_version')
+            if session_version is None or current_user.password_version != session_version:
+                logout_user()
+                session.clear()
                 flash('您的密码已在其他设备上修改，请重新登录', 'warning')
                 return redirect(url_for('auth.login'))
+        
         return f(*args, **kwargs)
     return decorated_function
 
