@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}{{ achievement.title }} - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('achievement.list_achievements') }}">成果管理</a></li>
+                <li class="breadcrumb-item active">成果详情</li>
+            </ol>
+        </nav>
+        <h1 class="h3 mb-0">{{ achievement.title }}</h1>
+    </div>
+    <div>
+        {% if achievement.status == 'pending' and (current_user.is_admin() or current_user.is_secretary() or achievement.user_id == current_user.id) %}
+        <a href="{{ url_for('achievement.edit', achievement_id=achievement.id) }}" class="btn btn-secondary">
+            <i class="bi bi-pencil"></i> 编辑
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">基本信息</h5>
+                <div>
+                    {% set status_colors = {
+                        'pending': 'warning',
+                        'approved': 'success',
+                        'rejected': 'danger'
+                    } %}
+                    <span class="badge bg-{{ status_colors[achievement.status]|default('secondary') }}">
+                        {{ achievement.get_status_display() }}
+                    </span>
+                    {% if achievement.duplicate_check_result %}
+                    <span class="badge bg-warning ms-1" title="{{ achievement.duplicate_check_result }}">
+                        <i class="bi bi-exclamation-triangle"></i> 疑似重复
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 150px;">成果类型</th>
+                        <td>{{ achievement.get_type_display() }}</td>
+                    </tr>
+                    <tr>
+                        <th>作者</th>
+                        <td>{{ achievement.authors|default('-') }}</td>
+                    </tr>
+                    <tr>
+                        <th>发表刊物</th>
+                        <td>{{ achievement.publication|default('-') }}</td>
+                    </tr>
+                    <tr>
+                        <th>发表日期</th>
+                        <td>{{ achievement.publish_date|default('-') }}</td>
+                    </tr>
+                    <tr>
+                        <th>关键词</th>
+                        <td>{{ achievement.keywords|default('-') }}</td>
+                    </tr>
+                    <tr>
+                        <th>上传人</th>
+                        <td>{{ achievement.author.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>提交时间</th>
+                        <td>{{ achievement.submitted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% if achievement.reviewed_at %}
+                    <tr>
+                        <th>审核时间</th>
+                        <td>{{ achievement.reviewed_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    <tr>
+                        <th>审核意见</th>
+                        <td>{{ achievement.review_comment|default('-') }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+                
+                {% if achievement.abstract %}
+                <hr>
+                <h6>摘要/简介</h6>
+                <p class="text-muted">{{ achievement.abstract }}</p>
+                {% endif %}
+
+                {% if achievement.attachment_path %}
+                <hr>
+                <h6>附件</h6>
+                <p>
+                    <i class="bi bi-file-earmark"></i>
+                    {{ achievement.attachment_path.split('/')[-1] }}
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        {% if achievement.status == 'pending' and (current_user.is_admin() or current_user.is_secretary()) %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">审核操作</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('achievement.review', achievement_id=achievement.id) }}">
+                    <div class="mb-3">
+                        <label for="comment" class="form-label">审核意见</label>
+                        <textarea class="form-control" id="comment" name="comment" rows="3"></textarea>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" name="action" value="approve" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> 通过审核
+                        </button>
+                        <button type="submit" name="action" value="reject" class="btn btn-danger">
+                            <i class="bi bi-x-circle"></i> 驳回
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if achievement.duplicate_check_result %}
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-exclamation-triangle"></i> 查重提示
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ achievement.duplicate_check_result }}</p>
+                <p class="text-muted small mt-2">请仔细核对是否为重复成果</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">快捷操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('achievement.submit') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-upload text-primary"></i> 上传其他成果
+                    </a>
+                    <a href="{{ url_for('achievement.list_achievements') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-list text-secondary"></i> 查看所有成果
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

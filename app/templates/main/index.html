@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="display-4">欢迎回来, {{ current_user.username }}!</h1>
+        <p class="text-muted">以下是您的待办事项和最近活动</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-uppercase">进行中项目</h6>
+                        <h2 class="display-5 mb-0">{{ active_projects }}</h2>
+                    </div>
+                    <i class="bi bi-folder-open display-4 opacity-75"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0">
+                <a href="{{ url_for('project.list_projects') }}" class="text-white text-decoration-none">
+                    查看全部 <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-warning text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-uppercase">待审批报销</h6>
+                        <h2 class="display-5 mb-0">{{ pending_expenses }}</h2>
+                    </div>
+                    <i class="bi bi-receipt display-4 opacity-75"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0">
+                <a href="{{ url_for('budget.list_expenses') }}" class="text-white text-decoration-none">
+                    查看全部 <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-uppercase">待审核成果</h6>
+                        <h2 class="display-5 mb-0">{{ pending_achievements }}</h2>
+                    </div>
+                    <i class="bi bi-trophy display-4 opacity-75"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0">
+                <a href="{{ url_for('achievement.list_achievements') }}" class="text-white text-decoration-none">
+                    查看全部 <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-uppercase">即将到期预约</h6>
+                        <h2 class="display-5 mb-0">{{ upcoming_reservations }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-event display-4 opacity-75"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0">
+                <a href="{{ url_for('equipment.list_reservations') }}" class="text-white text-decoration-none">
+                    查看全部 <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">最近项目</h5>
+                <a href="{{ url_for('project.create') }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus"></i> 新建项目
+                </a>
+            </div>
+            <div class="card-body">
+                {% if projects %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>项目名称</th>
+                                <th>状态</th>
+                                <th>开始日期</th>
+                                <th>结束日期</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for project in projects %}
+                            <tr>
+                                <td>{{ project.title }}</td>
+                                <td>
+                                    {% set status_color = {
+                                        'declaration': 'warning',
+                                        'approved': 'success',
+                                        'midterm': 'info',
+                                        'completed': 'secondary',
+                                        'rejected': 'danger'
+                                    } %}
+                                    <span class="badge bg-{{ status_color[project.status]|default('secondary') }}">
+                                        {{ project.get_status_display() }}
+                                    </span>
+                                </td>
+                                <td>{{ project.start_date|default('-') }}</td>
+                                <td>
+                                    {{ project.end_date|default('-') }}
+                                    {% if project.is_near_deadline() %}
+                                    <span class="badge bg-danger ms-1">即将截止</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('project.detail', project_id=project.id) }}" class="btn btn-sm btn-outline-primary">
+                                        查看
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-folder text-muted display-1"></i>
+                    <p class="text-muted mt-3">暂无项目</p>
+                    <a href="{{ url_for('project.create') }}" class="btn btn-primary">创建第一个项目</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">快捷操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('project.create') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-file-earmark-plus text-primary"></i> 申报新项目
+                    </a>
+                    <a href="{{ url_for('budget.submit_expense') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-cash text-success"></i> 提交报销申请
+                    </a>
+                    <a href="{{ url_for('achievement.submit') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-award text-warning"></i> 上传科研成果
+                    </a>
+                    <a href="{{ url_for('equipment.list_equipment') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-tools text-info"></i> 预约实验室设备
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% if unread_notifications > 0 %}
+        <div class="card mt-4">
+            <div class="card-header bg-warning text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-bell"></i> 未读通知 ({{ unread_notifications }})
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">您有新的通知消息</p>
+                <a href="{{ url_for('notification.unread') }}" class="btn btn-outline-warning btn-sm">
+                    查看全部通知
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

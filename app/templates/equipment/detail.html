@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}设备详情 - {{ equipment.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('equipment.list_equipment') }}">设备管理</a></li>
+                <li class="breadcrumb-item active">设备详情</li>
+            </ol>
+        </nav>
+        <h1 class="h3 mb-0">{{ equipment.name }}</h1>
+    </div>
+    <div>
+        {% if current_user.is_admin() %}
+        <a href="{{ url_for('equipment.edit', equipment_id=equipment.id) }}" class="btn btn-secondary">
+            <i class="bi bi-pencil"></i> 编辑
+        </a>
+        {% endif %}
+        {% if can_reserve and equipment.is_available %}
+        <a href="{{ url_for('equipment.reserve', equipment_id=equipment.id) }}" class="btn btn-primary">
+            <i class="bi bi-calendar-plus"></i> 预约
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">设备信息</h5>
+                {% if equipment.is_available %}
+                <span class="badge bg-success">可用</span>
+                {% else %}
+                <span class="badge bg-danger">不可用</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 120px;">设备名称</th>
+                        <td>{{ equipment.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>型号</th>
+                        <td>{{ equipment.model|default('-') }}</td>
+                    </tr>
+                    <tr>
+                        <th>设备编号</th>
+                        <td>{{ equipment.equipment_code|default('-') }}</td>
+                    </tr>
+                    <tr>
+                        <th>存放位置</th>
+                        <td>{{ equipment.location|default('-') }}</td>
+                    </tr>
+                    <tr>
+                        <th>最少预约</th>
+                        <td>{{ equipment.min_reservation_minutes }} 分钟</td>
+                    </tr>
+                    <tr>
+                        <th>最长预约</th>
+                        <td>{{ equipment.max_reservation_days }} 天</td>
+                    </tr>
+                    <tr>
+                        <th>权限等级</th>
+                        <td>
+                            {% if equipment.permission_level == 'researcher' %}
+                            <span class="badge bg-info">所有科研人员</span>
+                            {% elif equipment.permission_level == 'secretary' %}
+                            <span class="badge bg-warning">科研秘书及以上</span>
+                            {% else %}
+                            <span class="badge bg-danger">仅管理员</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        {% if can_reserve and equipment.is_available %}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">扫码开机</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">预约成功后，可通过扫描设备二维码或点击下方按钮开机使用</p>
+                
+                <form method="POST" action="{{ url_for('equipment.start_usage', equipment_id=equipment.id) }}">
+                    {% if upcoming_reservations %}
+                    <div class="mb-3">
+                        <label for="reservation_id" class="form-label">选择预约记录（可选）</label>
+                        <select class="form-select" id="reservation_id" name="reservation_id">
+                            <option value="">无预约（临时使用）</option>
+                            {% for res in upcoming_reservations %}
+                            <option value="{{ res.id }}">
+                                {{ res.start_time.strftime('%Y-%m-%d %H:%M') }} - {{ res.end_time.strftime('%H:%M') }}
+                                {% if res.purpose %} ({{ res.purpose[:20] }}){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-play-circle"></i> 开机使用
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">即将到期的预约</h5>
+            </div>
+            <div class="card-body">
+                {% if upcoming_reservations %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>预约人</th>
+                                <th>开始时间</th>
+                                <th>结束时间</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for res in upcoming_reservations %}
+                            <tr>
+                                <td>{{ res.reserver.username }}</td>
+                                <td>{{ res.start_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ res.end_time.strftime('%H:%M') }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if res.status == 'reserved' %}bg-primary
+                                        {% elif res.status == 'in_use' %}bg-success
+                                        {% else %}bg-secondary
+                                        {% endif %}">
+                                        {{ res.get_status_display() }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    <i class="bi bi-calendar-x display-4"></i>
+                    <p class="mt-2 mb-0">暂无即将到期的预约</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">最近使用记录</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_usage %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>使用人</th>
+                                <th>开始时间</th>
+                                <th>使用时长</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for usage in recent_usage %}
+                            <tr>
+                                <td>{{ usage.reserver.username }}</td>
+                                <td>{{ usage.start_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    {% if usage.actual_minutes %}
+                                    {{ usage.actual_minutes }} 分钟
+                                    {% else %}
+                                    <span class="text-warning">使用中</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    <i class="bi bi-clock-history display-4"></i>
+                    <p class="mt-2 mb-0">暂无使用记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
