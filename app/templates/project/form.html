@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}{% if project %}编辑项目{% else %}新建项目{% endif %} - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    {% if project %}
+                    <i class="bi bi-pencil"></i> 编辑项目
+                    {% else %}
+                    <i class="bi bi-file-earmark-plus"></i> 新建项目
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" 
+                      action="{% if project %}{{ url_for('project.edit', project_id=project.id) }}{% else %}{{ url_for('project.create') }}{% endif %}"
+                      enctype="multipart/form-data">
+                    
+                    <div class="mb-3">
+                        <label for="title" class="form-label">项目名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               value="{{ project.title|default('') }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">项目描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="4">{{ project.description|default('') }}</textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="start_date" class="form-label">开始日期</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date"
+                                   value="{{ project.start_date.strftime('%Y-%m-%d') if project and project.start_date else '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="end_date" class="form-label">结束日期</label>
+                            <input type="date" class="form-control" id="end_date" name="end_date"
+                                   value="{{ project.end_date.strftime('%Y-%m-%d') if project and project.end_date else '' }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-3">
+                        <label for="total_budget" class="form-label">总预算 (元)</label>
+                        <input type="number" class="form-control" id="total_budget" name="total_budget"
+                               value="{{ project.total_budget|default(0) }}" min="0" step="0.01">
+                    </div>
+
+                    {% if not project %}
+                    <div class="mb-3">
+                        <label for="documents" class="form-label">申报文档</label>
+                        <input type="file" class="form-control" id="documents" name="documents" multiple>
+                        <small class="text-muted">支持多文件上传</small>
+                    </div>
+                    {% endif %}
+
+                    {% if project and (current_user.is_admin() or current_user.is_secretary()) %}
+                    <div class="mb-3">
+                        <label for="status" class="form-label">项目状态</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="declaration" {% if project.status == 'declaration' %}selected{% endif %}>申报中</option>
+                            <option value="approved" {% if project.status == 'approved' %}selected{% endif %}>已立项</option>
+                            <option value="midterm" {% if project.status == 'midterm' %}selected{% endif %}>中期检查</option>
+                            <option value="completed" {% if project.status == 'completed' %}selected{% endif %}>已结题</option>
+                            <option value="rejected" {% if project.status == 'rejected' %}selected{% endif %}>已驳回</option>
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('project.list_projects') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check2"></i> {% if project %}保存修改{% else %}提交申报{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

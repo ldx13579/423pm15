@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}{% if equipment %}编辑设备{% else %}添加设备{% endif %} - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    {% if equipment %}
+                    <i class="bi bi-pencil"></i> 编辑设备信息
+                    {% else %}
+                    <i class="bi bi-plus-circle"></i> 添加新设备
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" 
+                      action="{% if equipment %}{{ url_for('equipment.edit', equipment_id=equipment.id) }}{% else %}{{ url_for('equipment.create') }}{% endif %}">
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">设备名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" 
+                               value="{{ equipment.name|default('') }}" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="model" class="form-label">型号</label>
+                            <input type="text" class="form-control" id="model" name="model"
+                                   value="{{ equipment.model|default('') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="equipment_code" class="form-label">设备编号</label>
+                            <input type="text" class="form-control" id="equipment_code" name="equipment_code"
+                                   value="{{ equipment.equipment_code|default('') }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-3">
+                        <label for="location" class="form-label">存放位置</label>
+                        <input type="text" class="form-control" id="location" name="location"
+                               value="{{ equipment.location|default('') }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">设备描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ equipment.description|default('') }}</textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label for="min_reservation_minutes" class="form-label">最少预约时长（分钟）</label>
+                            <input type="number" class="form-control" id="min_reservation_minutes" name="min_reservation_minutes"
+                                   value="{{ equipment.min_reservation_minutes|default(30) }}" min="1">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="max_reservation_days" class="form-label">最长预约天数</label>
+                            <input type="number" class="form-control" id="max_reservation_days" name="max_reservation_days"
+                                   value="{{ equipment.max_reservation_days|default(7) }}" min="1">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="permission_level" class="form-label">权限等级</label>
+                            <select class="form-select" id="permission_level" name="permission_level">
+                                <option value="researcher" {% if equipment and equipment.permission_level == 'researcher' %}selected{% endif %}>所有科研人员</option>
+                                <option value="secretary" {% if equipment and equipment.permission_level == 'secretary' %}selected{% endif %}>科研秘书及以上</option>
+                                <option value="admin" {% if equipment and equipment.permission_level == 'admin' %}selected{% endif %}>仅管理员</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_available" name="is_available"
+                               {% if not equipment or equipment.is_available %}checked{% endif %}>
+                        <label class="form-check-label" for="is_available">设备可用</label>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('equipment.list_equipment') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check2"></i> {% if equipment %}保存修改{% else %}添加设备{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

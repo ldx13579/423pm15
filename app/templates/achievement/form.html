@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}{% if achievement %}编辑成果{% else %}上传成果{% endif %} - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    {% if achievement %}
+                    <i class="bi bi-pencil"></i> 编辑成果
+                    {% else %}
+                    <i class="bi bi-upload"></i> 上传科研成果
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" 
+                      action="{% if achievement %}{{ url_for('achievement.edit', achievement_id=achievement.id) }}{% else %}{{ url_for('achievement.submit') }}{% endif %}"
+                      enctype="multipart/form-data"
+                      id="achievementForm">
+                    
+                    <div class="mb-3">
+                        <label for="title" class="form-label">成果标题 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               value="{{ achievement.title|default('') }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="achievement_type" class="form-label">成果类型 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="achievement_type" name="achievement_type" required>
+                            <option value="">请选择类型</option>
+                            <option value="paper" {% if achievement and achievement.achievement_type == 'paper' %}selected{% endif %}>论文</option>
+                            <option value="patent" {% if achievement and achievement.achievement_type == 'patent' %}selected{% endif %}>专利</option>
+                            <option value="award" {% if achievement and achievement.achievement_type == 'award' %}selected{% endif %}>奖项</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="authors" class="form-label">作者</label>
+                            <input type="text" class="form-control" id="authors" name="authors"
+                                   value="{{ achievement.authors|default('') }}" placeholder="多个作者用逗号分隔">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="publish_date" class="form-label">发表/授权日期</label>
+                            <input type="date" class="form-control" id="publish_date" name="publish_date"
+                                   value="{{ achievement.publish_date.strftime('%Y-%m-%d') if achievement and achievement.publish_date else '' }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-3">
+                        <label for="publication" class="form-label">发表刊物/授权单位</label>
+                        <input type="text" class="form-control" id="publication" name="publication"
+                               value="{{ achievement.publication|default('') }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="keywords" class="form-label">关键词</label>
+                        <input type="text" class="form-control" id="keywords" name="keywords"
+                               value="{{ achievement.keywords|default('') }}" placeholder="多个关键词用逗号分隔">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="abstract" class="form-label">摘要/简介</label>
+                        <textarea class="form-control" id="abstract" name="abstract" rows="4">{{ achievement.abstract|default('') }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="attachment" class="form-label">附件文档</label>
+                        {% if achievement and achievement.attachment_path %}
+                        <div class="mb-2">
+                            <small class="text-muted">当前文件：{{ achievement.attachment_path.split('/')[-1] }}</small>
+                        </div>
+                        {% endif %}
+                        <input type="file" class="form-control" id="attachment" name="attachment">
+                        <small class="text-muted">支持 PDF, Word 格式</small>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 系统将自动检测是否有重复成果，审核通过后将正式入库。
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('achievement.list_achievements') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check2"></i> {% if achievement %}保存修改{% else %}提交成果{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('title').addEventListener('blur', function() {
+    const title = this.value;
+    if (title.length < 3) return;
+    
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('authors', document.getElementById('authors').value);
+    formData.append('achievement_type', document.getElementById('achievement_type').value);
+    
+    fetch('/achievement/check-duplicate', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.has_duplicates) {
+            alert(`警告：检测到 ${data.count} 条可能重复的成果，请确认是否重复提交。`);
+        }
+    });
+});
+</script>
+{% endblock %}

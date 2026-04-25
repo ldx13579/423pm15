@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}报销记录 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3">报销管理</h1>
+    <a href="{{ url_for('budget.submit_expense') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> 提交报销
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if expenses %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>报销单号</th>
+                        <th>项目</th>
+                        <th>申请人</th>
+                        <th>金额</th>
+                        <th>状态</th>
+                        <th>提交时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                    <tr>
+                        <td>#{{ expense.id }}</td>
+                        <td>{{ expense.project.title }}</td>
+                        <td>{{ expense.submitter.username }}</td>
+                        <td class="text-primary">¥{{ expense.amount|round(2) }}</td>
+                        <td>
+                            {% set status_colors = {
+                                'pending': 'warning',
+                                'approved': 'success',
+                                'rejected': 'danger'
+                            } %}
+                            <span class="badge bg-{{ status_colors[expense.status]|default('secondary') }}">
+                                {{ expense.get_status_display() }}
+                            </span>
+                        </td>
+                        <td>{{ expense.submitted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('budget.detail', expense_id=expense.id) }}" class="btn btn-sm btn-outline-primary">查看</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-receipt text-muted display-1"></i>
+            <h5 class="text-muted mt-3">暂无报销记录</h5>
+            <a href="{{ url_for('budget.submit_expense') }}" class="btn btn-primary mt-2">提交第一笔报销</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
