@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}成果列表 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3">成果管理</h1>
+    <a href="{{ url_for('achievement.submit') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> 上传成果
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if achievements %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>成果标题</th>
+                        <th>类型</th>
+                        <th>作者</th>
+                        <th>发表刊物</th>
+                        <th>状态</th>
+                        <th>提交时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for achievement in achievements %}
+                    <tr>
+                        <td>{{ achievement.title }}</td>
+                        <td>
+                            {% set type_icons = {
+                                'paper': 'bi-journal-text',
+                                'patent': 'bi-shield-check',
+                                'award': 'bi-trophy'
+                            } %}
+                            <i class="bi {{ type_icons[achievement.achievement_type]|default('bi-file-earmark') }}"></i>
+                            {{ achievement.get_type_display() }}
+                        </td>
+                        <td>{{ achievement.authors|default('-') }}</td>
+                        <td>{{ achievement.publication|default('-') }}</td>
+                        <td>
+                            {% set status_colors = {
+                                'pending': 'warning',
+                                'approved': 'success',
+                                'rejected': 'danger'
+                            } %}
+                            <span class="badge bg-{{ status_colors[achievement.status]|default('secondary') }}">
+                                {{ achievement.get_status_display() }}
+                            </span>
+                            {% if achievement.duplicate_check_result %}
+                            <i class="bi bi-exclamation-triangle text-warning" title="{{ achievement.duplicate_check_result }}"></i>
+                            {% endif %}
+                        </td>
+                        <td>{{ achievement.submitted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('achievement.detail', achievement_id=achievement.id) }}" class="btn btn-outline-primary">查看</a>
+                                {% if achievement.status == 'pending' and (current_user.is_admin() or current_user.is_secretary() or achievement.user_id == current_user.id) %}
+                                <a href="{{ url_for('achievement.edit', achievement_id=achievement.id) }}" class="btn btn-outline-secondary">编辑</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-trophy text-muted display-1"></i>
+            <h5 class="text-muted mt-3">暂无成果</h5>
+            <a href="{{ url_for('achievement.submit') }}" class="btn btn-primary mt-2">上传第一个成果</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

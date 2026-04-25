@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}项目预算 - {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('project.list_projects') }}">项目管理</a></li>
+                <li class="breadcrumb-item active">预算管理</li>
+            </ol>
+        </nav>
+        <h1 class="h3 mb-0">项目预算 - {{ project.title }}</h1>
+    </div>
+    <div>
+        <a href="{{ url_for('project.detail', project_id=project.id) }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> 返回项目
+        </a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">预算概览</h5>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+            <i class="bi bi-plus-circle"></i> 添加预算科目
+        </button>
+    </div>
+    <div class="card-body">
+        {% if categories %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>预算科目</th>
+                        <th>总预算</th>
+                        <th>已使用</th>
+                        <th>已冻结</th>
+                        <th>可用余额</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for category in categories %}
+                    <tr data-category-id="{{ category.id }}" 
+                        data-name="{{ category.category_name }}"
+                        data-remaining="{{ category.get_remaining()|round(2) }}">
+                        <td><strong>{{ category.category_name }}</strong></td>
+                        <td>¥{{ category.total_amount|round(2) }}</td>
+                        <td>¥{{ category.used_amount|round(2) }}</td>
+                        <td>¥{{ category.frozen_amount|round(2) }}</td>
+                        <td>
+                            {% set remaining = category.get_remaining() %}
+                            {% if remaining > 0 %}
+                            <span class="text-success">¥{{ remaining|round(2) }}</span>
+                            {% elif remaining == 0 %}
+                            <span class="text-warning">¥{{ remaining|round(2) }}</span>
+                            {% else %}
+                            <span class="text-danger">¥{{ remaining|round(2) }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-secondary" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#editCategoryModal"
+                                        data-id="{{ category.id }}"
+                                        data-name="{{ category.category_name }}"
+                                        data-amount="{{ category.total_amount }}">
+                                    编辑
+                                </button>
+                                {% if current_user.is_admin() or current_user.is_secretary() %}
+                                <form method="POST" action="{{ url_for('budget.delete_category', category_id=category.id) }}" 
+                                      style="display:inline;" onsubmit="return confirm('确定要删除此预算科目吗？');">
+                                    <button type="submit" class="btn btn-outline-danger">删除</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-secondary">
+                        <th><strong>合计</strong></th>
+                        <th>¥{{ categories|sum(attribute='total_amount')|round(2) }}</th>
+                        <th>¥{{ categories|sum(attribute='used_amount')|round(2) }}</th>
+                        <th>¥{{ categories|sum(attribute='frozen_amount')|round(2) }}</th>
+                        <th>
+                            {% set total_remaining = categories|sum(attribute='total_amount') - categories|sum(attribute='used_amount') - categories|sum(attribute='frozen_amount') %}
+                            <strong>¥{{ total_remaining|round(2) }}</strong>
+                        </th>
+                        <th></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-cash-stack text-muted display-1"></i>
+            <h5 class="text-muted mt-3">暂无预算科目</h5>
+            <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                添加第一个预算科目
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="modal fade" id="addCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加预算科目</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('budget.add_category', project_id=project.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="category_name" class="form-label">科目名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="category_name" name="category_name" required
+                               placeholder="例如：设备购置费、差旅费、材料费等">
+                    </div>
+                    <div class="mb-3">
+                        <label for="total_amount" class="form-label">预算金额 (元) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="total_amount" name="total_amount" 
+                               min="0" step="0.01" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑预算科目</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="editCategoryForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="edit_category_name" class="form-label">科目名称</label>
+                        <input type="text" class="form-control" id="edit_category_name" name="category_name">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_total_amount" class="form-label">预算金额 (元)</label>
+                        <input type="number" class="form-control" id="edit_total_amount" name="total_amount" 
+                               min="0" step="0.01">
+                        <small class="text-muted">注意：预算金额不能小于已使用和已冻结的金额之和</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('editCategoryModal').addEventListener('show.bs.modal', function(event) {
+    const button = event.relatedTarget;
+    const id = button.getAttribute('data-id');
+    const name = button.getAttribute('data-name');
+    const amount = button.getAttribute('data-amount');
+    
+    const modal = this;
+    modal.querySelector('#edit_category_name').value = name;
+    modal.querySelector('#edit_total_amount').value = amount;
+    modal.querySelector('#editCategoryForm').action = `/budget/category/${id}/edit`;
+});
+</script>
+{% endblock %}

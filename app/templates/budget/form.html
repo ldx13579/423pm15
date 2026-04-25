@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}{% if expense %}报销详情{% else %}提交报销{% endif %} - 科研管理系统{% endblock %}
+
+{% block content %}
+{% if not expense %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-receipt"></i> 提交报销申请
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('budget.submit_expense') }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="project_id" class="form-label">选择项目 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="project_id" name="project_id" required>
+                            <option value="">请选择项目</option>
+                            {% for project in projects %}
+                            <option value="{{ project.id }}">{{ project.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="category_id" class="form-label">预算科目 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="category_id" name="category_id" required>
+                            <option value="">请先选择项目</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="amount" class="form-label">报销金额 (元) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="amount" name="amount" min="0.01" step="0.01" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">&nbsp;</label>
+                            <div id="remaining-display" class="form-text">请先选择预算科目查看剩余金额</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-3">
+                        <label for="description" class="form-label">报销说明</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="invoice" class="form-label">发票附件</label>
+                        <input type="file" class="form-control" id="invoice" name="invoice">
+                        <small class="text-muted">支持 PDF, JPG, PNG 格式</small>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 提交报销后，系统将自动冻结对应预算额度，待审批通过后正式扣除。
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('budget.list_expenses') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check2"></i> 提交报销
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if expense %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">报销单详情</h5>
+                <span class="badge 
+                    {% if expense.status == 'pending' %}bg-warning
+                    {% elif expense.status == 'approved' %}bg-success
+                    {% else %}bg-danger
+                    {% endif %}">
+                    {{ expense.get_status_display() }}
+                </span>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th style="width: 150px;">报销单号</th>
+                        <td>#{{ expense.id }}</td>
+                    </tr>
+                    <tr>
+                        <th>所属项目</th>
+                        <td>{{ expense.project.title }}</td>
+                    </tr>
+                    <tr>
+                        <th>预算科目</th>
+                        <td>{{ expense.category.category_name }}</td>
+                    </tr>
+                    <tr>
+                        <th>申请人</th>
+                        <td>{{ expense.submitter.username }}</td>
+                    </tr>
+                    <tr>
+                        <th>报销金额</th>
+                        <td class="text-primary h4">¥{{ expense.amount|round(2) }}</td>
+                    </tr>
+                    <tr>
+                        <th>报销说明</th>
+                        <td>{{ expense.description|default('-') }}</td>
+                    </tr>
+                    <tr>
+                        <th>提交时间</th>
+                        <td>{{ expense.submitted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% if expense.reviewed_at %}
+                    <tr>
+                        <th>审批时间</th>
+                        <td>{{ expense.reviewed_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    <tr>
+                        <th>审批意见</th>
+                        <td>{{ expense.review_comment|default('-') }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        {% if expense.status == 'pending' and (current_user.is_admin() or current_user.is_secretary()) %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">审批操作</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('budget.review', expense_id=expense.id) }}">
+                    <div class="mb-3">
+                        <label for="comment" class="form-label">审批意见</label>
+                        <textarea class="form-control" id="comment" name="comment" rows="3"></textarea>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" name="action" value="approve" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> 批准报销
+                        </button>
+                        <button type="submit" name="action" value="reject" class="btn btn-danger">
+                            <i class="bi bi-x-circle"></i> 驳回申请
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">预算情况</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>预算科目：</strong>{{ expense.category.category_name }}</p>
+                <p class="mb-2"><strong>总预算：</strong>¥{{ expense.category.total_amount|round(2) }}</p>
+                <p class="mb-2"><strong>已使用：</strong>¥{{ expense.category.used_amount|round(2) }}</p>
+                <p class="mb-2"><strong>已冻结：</strong>¥{{ expense.category.frozen_amount|round(2) }}</p>
+                <hr>
+                <p class="mb-0"><strong>可用余额：</strong><span class="text-success">¥{{ expense.category.get_remaining()|round(2) }}</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if not expense %}
+<script>
+document.getElementById('project_id').addEventListener('change', function() {
+    const projectId = this.value;
+    const categorySelect = document.getElementById('category_id');
+    
+    categorySelect.innerHTML = '<option value="">加载中...</option>';
+    
+    if (projectId) {
+        fetch(`/budget/project/${projectId}/budget`)
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const categories = doc.querySelectorAll('[data-category-id]');
+                
+                categorySelect.innerHTML = '<option value="">请选择预算科目</option>';
+                categories.forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat.dataset.categoryId;
+                    option.dataset.remaining = cat.dataset.remaining;
+                    option.textContent = `${cat.dataset.name} (剩余: ¥${cat.dataset.remaining})`;
+                    categorySelect.appendChild(option);
+                });
+                
+                if (categories.length === 0) {
+                    categorySelect.innerHTML = '<option value="">该项目暂无预算科目</option>';
+                }
+            });
+    } else {
+        categorySelect.innerHTML = '<option value="">请先选择项目</option>';
+    }
+});
+
+document.getElementById('category_id').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    const remaining = selectedOption.dataset.remaining;
+    const remainingDisplay = document.getElementById('remaining-display');
+    
+    if (remaining) {
+        remainingDisplay.innerHTML = `<span class="text-success"><strong>该科目剩余: ¥${remaining}</strong></span>`;
+    } else {
+        remainingDisplay.textContent = '请选择预算科目';
+    }
+});
+</script>
+{% endif %}
+{% endblock %}
