@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}审核绩效申报 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.index') }}">绩效考核</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.cycle_detail', cycle_id=application.cycle_id) }}">{{ application.cycle.name }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.application_detail', application_id=application.id) }}">申报详情</a></li>
+                <li class="breadcrumb-item active">审核</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-white">
+                <i class="bi bi-clipboard-check"></i> 审核绩效申报 - {{ application.user.username }}
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <strong>申报人：</strong>{{ application.user.username }}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>提交时间：</strong>{{ application.submitted_at.strftime('%Y-%m-%d %H:%M') if application.submitted_at else '-' }}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>成果项数：</strong>{{ application.items.count() }} 项
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-4">
+                        <strong>申报总分：</strong>
+                        {% set total = application.get_total_score() %}
+                        {% if total is not none %}
+                        <span class="fw-bold text-primary">{{ total }} 分</span>
+                        {% else %}
+                        <span class="text-muted">待计算</span>
+                        {% endif %}
+                    </div>
+                    {% if application.notes %}
+                    <div class="col-md-8">
+                        <strong>申报人备注：</strong>{{ application.notes }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-check"></i> 成果明细（可逐项审核）
+            </div>
+            <div class="card-body">
+                {% if items %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="5%">#</th>
+                                <th width="10%">类型</th>
+                                <th width="20%">成果标题</th>
+                                <th width="12%">作者/发明人</th>
+                                <th width="10%">发表日期</th>
+                                <th width="8%">申报分</th>
+                                <th width="10%">匹配规则</th>
+                                <th width="15%">审核</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>
+                                    {% if item.item_type == 'paper' %}
+                                    <span class="badge bg-info">论文</span>
+                                    {% elif item.item_type == 'patent' %}
+                                    <span class="badge bg-success">专利</span>
+                                    {% elif item.item_type == 'award' %}
+                                    <span class="badge bg-warning">奖项</span>
+                                    {% elif item.item_type == 'project' %}
+                                    <span class="badge bg-primary">项目</span>
+                                    {% elif item.item_type == 'teaching' %}
+                                    <span class="badge bg-secondary">教学</span>
+                                    {% elif item.item_type == 'service' %}
+                                    <span class="badge bg-dark">服务</span>
+                                    {% else %}
+                                    <span class="badge bg-light text-dark">其他</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ item.title }}</strong>
+                                    {% if item.publication %}
+                                    <br><small class="text-muted">{{ item.publication }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.authors or '-' }}</td>
+                                <td>
+                                    {% if item.publish_date %}
+                                    {{ item.publish_date.strftime('%Y-%m-%d') }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold">{{ item.declared_score }}</td>
+                                <td>
+                                    {% if item.rule %}
+                                    <span class="text-muted">{{ item.rule.category or item.rule.rule_type }}</span>
+                                    <br><small class="text-primary">基础分: {{ item.rule.base_score }}</small>
+                                    {% else %}
+                                    <span class="text-muted">未匹配</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.is_approved %}
+                                    <span class="badge bg-success">通过</span>
+                                    {% elif item.is_approved == False %}
+                                    <span class="badge bg-danger">不通过</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">待审核</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% if item.description %}
+                            <tr class="table-light">
+                                <td colspan="8">
+                                    <small class="text-muted"><strong>成果说明：</strong>{{ item.description }}</small>
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <p class="text-muted mb-0">暂无成果项</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-check2-square"></i> 审核结论
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="review_result" class="form-label">审核结果 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="review_result" name="review_result" required>
+                                <option value="">请选择审核结果</option>
+                                <option value="approved">通过</option>
+                                <option value="rejected">驳回</option>
+                                <option value="needs_modification">需修改后重审</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="score_adjustment" class="form-label">分数调整（可选）</label>
+                            <input type="number" class="form-control" id="score_adjustment" name="score_adjustment" 
+                                   value="0" step="0.01"
+                                   placeholder="正分加分，负分扣分">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="adjustment_reason" class="form-label">调整原因</label>
+                            <input type="text" class="form-control" id="adjustment_reason" name="adjustment_reason"
+                                   placeholder="分数调整的原因">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="review_comment" class="form-label">审核意见</label>
+                        <textarea class="form-control" id="review_comment" name="review_comment" rows="4"
+                                  placeholder="请填写详细的审核意见..."></textarea>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 
+                        <strong>审核结果说明：</strong>
+                        <ul class="mb-0 mt-2">
+                            <li><strong>通过：</strong>申报内容符合要求，将自动计算绩效评分</li>
+                            <li><strong>驳回：</strong>申报内容不符合要求，不予通过</li>
+                            <li><strong>需修改后重审：</strong>申报内容需修改后重新提交</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('performance.application_detail', application_id=application.id) }}" class="btn btn-secondary">
+                            取消
+                        </a>
+                        <button type="submit" class="btn btn-primary" onclick="return confirm('确定要提交审核结果吗？')">
+                            <i class="bi bi-check-circle"></i> 提交审核结果
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

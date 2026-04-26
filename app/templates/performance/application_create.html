@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}创建绩效申报 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.index') }}">绩效考核</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.cycle_detail', cycle_id=cycle.id) }}">{{ cycle.name }}</a></li>
+                <li class="breadcrumb-item active">创建绩效申报</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-file-earmark-plus"></i> 创建绩效申报 - {{ cycle.name }}
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h5><i class="bi bi-info-circle"></i> 申报须知</h5>
+                    <ul class="mb-0">
+                        <li>申报期：
+                            {% if cycle.application_start_date and cycle.application_end_date %}
+                            {{ cycle.application_start_date.strftime('%Y-%m-%d') }} 至 {{ cycle.application_end_date.strftime('%Y-%m-%d') }}
+                            {% else %}
+                            请查看周期详情
+                            {% endif %}
+                        </li>
+                        <li>请准备好您的科研成果证明材料</li>
+                        <li>提交后将进入审核阶段，请确保信息准确无误</li>
+                    </ul>
+                </div>
+
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">备注说明（可选）</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3"
+                                  placeholder="如有需要补充说明的内容，请在此填写..."></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('performance.cycle_detail', cycle_id=cycle.id) }}" class="btn btn-secondary">
+                            取消
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> 创建申报
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-list-check"></i> 申报流程说明
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <div class="circle-icon bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                            <i class="bi bi-file-earmark-plus" style="font-size: 24px;"></i>
+                        </div>
+                        <h6 class="mt-2">1. 创建申报</h6>
+                        <p class="text-muted small">填写申报基本信息</p>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="circle-icon bg-secondary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                            <i class="bi bi-plus-square" style="font-size: 24px;"></i>
+                        </div>
+                        <h6 class="mt-2">2. 添加成果</h6>
+                        <p class="text-muted small">添加论文、专利、奖项等成果</p>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="circle-icon bg-info text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                            <i class="bi bi-check2-all" style="font-size: 24px;"></i>
+                        </div>
+                        <h6 class="mt-2">3. 提交审核</h6>
+                        <p class="text-muted small">确认无误后提交审核</p>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="circle-icon bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                            <i class="bi bi-award" style="font-size: 24px;"></i>
+                        </div>
+                        <h6 class="mt-2">4. 审核评分</h6>
+                        <p class="text-muted small">审核通过后自动计算评分</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

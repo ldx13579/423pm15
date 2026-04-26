@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}绩效考核 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2><i class="bi bi-graph-up-arrow"></i> 绩效考核</h2>
+        <p class="text-muted">管理科研人员的绩效周期、成果申报、审核评分及奖励发放</p>
+    </div>
+</div>
+
+{% if active_cycles %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-bell"></i> 当前进行中的绩效周期
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>周期名称</th>
+                                <th>年度</th>
+                                <th>状态</th>
+                                <th>申报时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cycle in active_cycles %}
+                            <tr>
+                                <td>{{ cycle.name }}</td>
+                                <td>{{ cycle.year }}</td>
+                                <td>
+                                    {% if cycle.status == 'open' %}
+                                    <span class="badge bg-success">申报中</span>
+                                    {% elif cycle.status == 'review' %}
+                                    <span class="badge bg-warning">审核中</span>
+                                    {% elif cycle.status == 'publicity' %}
+                                    <span class="badge bg-info">公示中</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if cycle.application_start_date and cycle.application_end_date %}
+                                    {{ cycle.application_start_date.strftime('%Y-%m-%d') }} 至 {{ cycle.application_end_date.strftime('%Y-%m-%d') }}
+                                    {% else %}
+                                    <span class="text-muted">未设置</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('performance.cycle_detail', cycle_id=cycle.id) }}" class="btn btn-sm btn-outline-primary">
+                                        查看详情
+                                    </a>
+                                    {% if cycle.is_application_open() %}
+                                    <a href="{{ url_for('performance.create_application', cycle_id=cycle.id) }}" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-plus"></i> 开始申报
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-calendar3"></i> 绩效周期列表</span>
+                {% if current_user.is_admin() or current_user.is_secretary() %}
+                <a href="{{ url_for('performance.create_cycle') }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus"></i> 新建绩效周期
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if cycles %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>周期名称</th>
+                                <th>年度</th>
+                                <th>周期类型</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cycle in cycles %}
+                            <tr>
+                                <td>
+                                    <strong>{{ cycle.name }}</strong>
+                                    <br>
+                                    <small class="text-muted">
+                                        {% if cycle.start_date and cycle.end_date %}
+                                        {{ cycle.start_date.strftime('%Y-%m-%d') }} 至 {{ cycle.end_date.strftime('%Y-%m-%d') }}
+                                        {% endif %}
+                                    </small>
+                                </td>
+                                <td>{{ cycle.year }}</td>
+                                <td>
+                                    {% if cycle.period_type == 'annual' %}
+                                    <span class="badge bg-secondary">年度</span>
+                                    {% elif cycle.period_type == 'semiannual' %}
+                                    <span class="badge bg-secondary">半年度</span>
+                                    {% elif cycle.period_type == 'quarterly' %}
+                                    <span class="badge bg-secondary">季度</span>
+                                    {% elif cycle.period_type == 'monthly' %}
+                                    <span class="badge bg-secondary">月度</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if cycle.status == 'draft' %}
+                                    <span class="badge bg-secondary">草稿</span>
+                                    {% elif cycle.status == 'open' %}
+                                    <span class="badge bg-success">申报中</span>
+                                    {% elif cycle.status == 'review' %}
+                                    <span class="badge bg-warning">审核中</span>
+                                    {% elif cycle.status == 'publicity' %}
+                                    <span class="badge bg-info">公示中</span>
+                                    {% elif cycle.status == 'completed' %}
+                                    <span class="badge bg-primary">已完成</span>
+                                    {% elif cycle.status == 'archived' %}
+                                    <span class="badge bg-light text-dark">已归档</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ cycle.created_at.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('performance.cycle_detail', cycle_id=cycle.id) }}" class="btn btn-outline-primary" title="查看详情">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        {% if current_user.is_admin() or current_user.is_secretary() %}
+                                        <a href="{{ url_for('performance.edit_cycle', cycle_id=cycle.id) }}" class="btn btn-outline-secondary" title="编辑">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        {% endif %}
+                                        {% if cycle.is_application_open() %}
+                                        <a href="{{ url_for('performance.create_application', cycle_id=cycle.id) }}" class="btn btn-outline-success" title="开始申报">
+                                            <i class="bi bi-plus"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-calendar3 text-muted" style="font-size: 4rem;"></i>
+                    <p class="text-muted mt-3">暂无绩效周期</p>
+                    {% if current_user.is_admin() or current_user.is_secretary() %}
+                    <a href="{{ url_for('performance.create_cycle') }}" class="btn btn-primary">
+                        <i class="bi bi-plus"></i> 创建第一个绩效周期
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-file-earmark-text text-primary" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">绩效申报</h5>
+                <p class="card-text text-muted">科研人员在申报期内提交科研成果，包括论文、专利、奖项等</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-clipboard-check text-success" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">审核评分</h5>
+                <p class="card-text text-muted">科研秘书根据评分规则审核申报成果，自动计算绩效评分</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-award text-warning" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">奖励发放</h5>
+                <p class="card-text text-muted">根据绩效等级自动计算奖励津贴，公示无异议后发放</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
