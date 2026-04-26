@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}{{ cycle.name }} - 绩效周期详情 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.index') }}">绩效考核</a></li>
+                <li class="breadcrumb-item active">{{ cycle.name }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-0">
+                        <i class="bi bi-calendar3"></i> {{ cycle.name }}
+                        {% if cycle.status == 'draft' %}
+                        <span class="badge bg-secondary">草稿</span>
+                        {% elif cycle.status == 'open' %}
+                        <span class="badge bg-success">申报中</span>
+                        {% elif cycle.status == 'review' %}
+                        <span class="badge bg-warning">审核中</span>
+                        {% elif cycle.status == 'publicity' %}
+                        <span class="badge bg-info">公示中</span>
+                        {% elif cycle.status == 'completed' %}
+                        <span class="badge bg-primary">已完成</span>
+                        {% elif cycle.status == 'archived' %}
+                        <span class="badge bg-light text-dark">已归档</span>
+                        {% endif %}
+                    </h4>
+                </div>
+                {% if current_user.is_admin() or current_user.is_secretary() %}
+                <div class="btn-group">
+                    <a href="{{ url_for('performance.edit_cycle', cycle_id=cycle.id) }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown">
+                        <span class="visually-hidden">切换下拉菜单</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {% if cycle.status != 'open' %}
+                        <li>
+                            <form action="{{ url_for('performance.change_cycle_status', cycle_id=cycle.id) }}" method="POST">
+                                <input type="hidden" name="status" value="open">
+                                <button type="submit" class="dropdown-item" onclick="return confirm('确定要开启申报吗？')">
+                                    <i class="bi bi-play-circle"></i> 开启申报
+                                </button>
+                            </form>
+                        </li>
+                        {% endif %}
+                        {% if cycle.status != 'review' %}
+                        <li>
+                            <form action="{{ url_for('performance.change_cycle_status', cycle_id=cycle.id) }}" method="POST">
+                                <input type="hidden" name="status" value="review">
+                                <button type="submit" class="dropdown-item" onclick="return confirm('确定要进入审核阶段吗？')">
+                                    <i class="bi bi-clipboard-check"></i> 进入审核
+                                </button>
+                            </form>
+                        </li>
+                        {% endif %}
+                        {% if cycle.status != 'publicity' %}
+                        <li>
+                            <form action="{{ url_for('performance.change_cycle_status', cycle_id=cycle.id) }}" method="POST">
+                                <input type="hidden" name="status" value="publicity">
+                                <button type="submit" class="dropdown-item" onclick="return confirm('确定要进入公示阶段吗？')">
+                                    <i class="bi bi-megaphone"></i> 进入公示
+                                </button>
+                            </form>
+                        </li>
+                        {% endif %}
+                        {% if cycle.status != 'completed' %}
+                        <li>
+                            <form action="{{ url_for('performance.change_cycle_status', cycle_id=cycle.id) }}" method="POST">
+                                <input type="hidden" name="status" value="completed">
+                                <button type="submit" class="dropdown-item" onclick="return confirm('确定要标记为已完成吗？')">
+                                    <i class="bi bi-check-circle"></i> 标记完成
+                                </button>
+                            </form>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>年度：</strong>{{ cycle.year }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>周期类型：</strong>
+                        {% if cycle.period_type == 'annual' %}年度
+                        {% elif cycle.period_type == 'semiannual' %}半年度
+                        {% elif cycle.period_type == 'quarterly' %}季度
+                        {% elif cycle.period_type == 'monthly' %}月度
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>周期时间：</strong>
+                        {% if cycle.start_date and cycle.end_date %}
+                        {{ cycle.start_date.strftime('%Y-%m-%d') }} 至 {{ cycle.end_date.strftime('%Y-%m-%d') }}
+                        {% else %}
+                        <span class="text-muted">未设置</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-6">
+                        <strong>申报时间：</strong>
+                        {% if cycle.application_start_date and cycle.application_end_date %}
+                        {{ cycle.application_start_date.strftime('%Y-%m-%d') }} 至 {{ cycle.application_end_date.strftime('%Y-%m-%d') }}
+                        {% else %}
+                        <span class="text-muted">未设置</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>审核时间：</strong>
+                        {% if cycle.review_start_date and cycle.review_end_date %}
+                        {{ cycle.review_start_date.strftime('%Y-%m-%d') }} 至 {{ cycle.review_end_date.strftime('%Y-%m-%d') }}
+                        {% else %}
+                        <span class="text-muted">未设置</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if cycle.description %}
+                <div class="row mt-2">
+                    <div class="col-md-12">
+                        <strong>说明：</strong>{{ cycle.description }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if current_user.is_admin() or current_user.is_secretary() %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-rules"></i> 评分规则</span>
+        <a href="{{ url_for('performance.create_rule', cycle_id=cycle.id) }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus"></i> 添加规则
+        </a>
+    </div>
+    <div class="card-body">
+        {% if rules %}
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead>
+                    <tr>
+                        <th>排序</th>
+                        <th>类型</th>
+                        <th>分类</th>
+                        <th>级别</th>
+                        <th>基础分</th>
+                        <th>权重</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rule in rules %}
+                    <tr>
+                        <td>{{ rule.sort_order }}</td>
+                        <td>
+                            {% if rule.rule_type == 'paper' %}<span class="badge bg-info">论文</span>
+                            {% elif rule.rule_type == 'patent' %}<span class="badge bg-success">专利</span>
+                            {% elif rule.rule_type == 'award' %}<span class="badge bg-warning">奖项</span>
+                            {% elif rule.rule_type == 'project' %}<span class="badge bg-primary">项目</span>
+                            {% elif rule.rule_type == 'teaching' %}<span class="badge bg-secondary">教学</span>
+                            {% elif rule.rule_type == 'service' %}<span class="badge bg-dark">服务</span>
+                            {% else %}<span class="badge bg-light text-dark">其他</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ rule.category or '-' }}</td>
+                        <td>{{ rule.level or '-' }}</td>
+                        <td>{{ rule.base_score }}</td>
+                        <td>{{ rule.weight }}</td>
+                        <td>
+                            {% if rule.is_active %}
+                            <span class="badge bg-success">启用</span>
+                            {% else %}
+                            <span class="badge bg-secondary">禁用</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('performance.edit_rule', rule_id=rule.id) }}" class="btn btn-outline-secondary" title="编辑">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form action="{{ url_for('performance.delete_rule', rule_id=rule.id) }}" method="POST" class="d-inline" onsubmit="return confirm('确定要删除此规则吗？')">
+                                    <button type="submit" class="btn btn-outline-danger" title="删除">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-3">
+            <p class="text-muted mb-0">暂无评分规则</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-file-earmark-text"></i> 绩效申报列表</span>
+                {% if cycle.is_application_open() and (current_user.is_admin() or current_user.is_secretary()) %}
+                <div class="btn-group btn-group-sm">
+                    <form action="{{ url_for('performance.calculate_cycle_scores', cycle_id=cycle.id) }}" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-outline-primary" onclick="return confirm('确定要计算所有已通过的申报评分吗？')">
+                            <i class="bi bi-calculator"></i> 计算评分
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+                {% if cycle.is_application_open() and not (current_user.is_admin() or current_user.is_secretary()) %}
+                <a href="{{ url_for('performance.create_application', cycle_id=cycle.id) }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus"></i> 开始申报
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if applications %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>申报人</th>
+                                <th>提交时间</th>
+                                <th>状态</th>
+                                <th>成果数</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for app in applications %}
+                            <tr>
+                                <td>{{ app.user.username if app.user else '未知用户' }}</td>
+                                <td>
+                                    {% if app.submitted_at %}
+                                    {{ app.submitted_at.strftime('%Y-%m-%d %H:%M') }}
+                                    {% else %}
+                                    <span class="text-muted">未提交</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if app.status == 'draft' %}
+                                    <span class="badge bg-secondary">草稿</span>
+                                    {% elif app.status == 'submitted' %}
+                                    <span class="badge bg-primary">已提交</span>
+                                    {% elif app.status == 'approved' %}
+                                    <span class="badge bg-success">已通过</span>
+                                    {% elif app.status == 'rejected' %}
+                                    <span class="badge bg-danger">已驳回</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ app.items.count() }}</td>
+                                <td>
+                                    <a href="{{ url_for('performance.application_detail', application_id=app.id) }}" class="btn btn-sm btn-outline-primary">
+                                        查看
+                                    </a>
+                                    {% if (current_user.is_admin() or current_user.is_secretary()) and app.status == 'submitted' %}
+                                    <a href="{{ url_for('performance.review_application', application_id=app.id) }}" class="btn btn-sm btn-outline-warning">
+                                        审核
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <p class="text-muted mb-0">暂无绩效申报</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if current_user.is_admin() %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-white">
+                <i class="bi bi-award"></i> 奖励津贴管理
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <p class="mb-0">根据绩效评分计算奖励津贴</p>
+                    <div class="btn-group">
+                        <form action="{{ url_for('performance.calculate_rewards', cycle_id=cycle.id) }}" method="POST" class="d-inline">
+                            <button type="submit" class="btn btn-outline-warning btn-sm" onclick="return confirm('确定要计算该周期的所有奖励吗？')">
+                                <i class="bi bi-calculator"></i> 计算奖励
+                            </button>
+                        </form>
+                        <a href="{{ url_for('performance.rewards_list', cycle_id=cycle.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-list"></i> 查看奖励列表
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

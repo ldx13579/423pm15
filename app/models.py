@@ -278,3 +278,370 @@ class Notification(db.Model):
             Config.NOTIFICATION_TYPE['EQUIPMENT_RESERVATION']: '设备预约通知'
         }
         return type_map.get(self.notification_type, self.notification_type)
+
+class PerformanceCycle(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    year = db.Column(db.Integer, nullable=False)
+    period_type = db.Column(db.String(20), default='annual')
+    
+    start_date = db.Column(db.Date)
+    end_date = db.Column(db.Date)
+    application_start_date = db.Column(db.Date)
+    application_end_date = db.Column(db.Date)
+    review_start_date = db.Column(db.Date)
+    review_end_date = db.Column(db.Date)
+    publicity_start_date = db.Column(db.Date)
+    publicity_end_date = db.Column(db.Date)
+    
+    status = db.Column(db.String(20), default='draft')
+    description = db.Column(db.Text)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_by = db.Column(db.Integer, db.ForeignKey('user.id'))
+    
+    rules = db.relationship('ScoringRule', backref='cycle', lazy='dynamic', cascade='all, delete-orphan')
+    applications = db.relationship('PerformanceApplication', backref='cycle', lazy='dynamic', cascade='all, delete-orphan')
+    scores = db.relationship('PerformanceScore', backref='cycle', lazy='dynamic', cascade='all, delete-orphan')
+    publicity = db.relationship('PerformancePublicity', backref='cycle', uselist=False, cascade='all, delete-orphan')
+    rewards = db.relationship('PerformanceReward', backref='cycle', lazy='dynamic', cascade='all, delete-orphan')
+    
+    def get_status_display(self):
+        from config import Config
+        status_map = {
+            'draft': '草稿',
+            'open': '申报中',
+            'review': '审核中',
+            'publicity': '公示中',
+            'completed': '已完成',
+            'archived': '已归档'
+        }
+        return status_map.get(self.status, self.status)
+    
+    def get_period_type_display(self):
+        type_map = {
+            'annual': '年度',
+            'semiannual': '半年度',
+            'quarterly': '季度',
+            'monthly': '月度'
+        }
+        return type_map.get(self.period_type, self.period_type)
+    
+    def is_application_open(self):
+        if not self.application_start_date or not self.application_end_date:
+            return False
+        today = datetime.utcnow().date()
+        return self.application_start_date <= today <= self.application_end_date
+    
+    def is_review_open(self):
+        if not self.review_start_date or not self.review_end_date:
+            return False
+        today = datetime.utcnow().date()
+        return self.review_start_date <= today <= self.review_end_date
+    
+    def is_publicity_open(self):
+        if not self.publicity_start_date or not self.publicity_end_date:
+            return False
+        today = datetime.utcnow().date()
+        return self.publicity_start_date <= today <= self.publicity_end_date
+
+class ScoringRule(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    cycle_id = db.Column(db.Integer, db.ForeignKey('performance_cycle.id'), nullable=False)
+    
+    rule_type = db.Column(db.String(20), nullable=False)
+    category = db.Column(db.String(100))
+    sub_category = db.Column(db.String(100))
+    level = db.Column(db.String(100))
+    
+    base_score = db.Column(db.Float, default=0.0)
+    max_score = db.Column(db.Float)
+    min_score = db.Column(db.Float, default=0.0)
+    weight = db.Column(db.Float, default=1.0)
+    
+    description = db.Column(db.Text)
+    conditions = db.Column(db.Text)
+    
+    is_active = db.Column(db.Boolean, default=True)
+    sort_order = db.Column(db.Integer, default=0)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    application_items = db.relationship('PerformanceApplicationItem', backref='rule', lazy='dynamic')
+    
+    def get_rule_type_display(self):
+        from config import Config
+        type_map = {
+            'paper': '论文',
+            'patent': '专利',
+            'award': '奖项',
+            'project': '项目',
+            'teaching': '教学',
+            'service': '服务',
+            'other': '其他'
+        }
+        return type_map.get(self.rule_type, self.rule_type)
+    
+    def calculate_score(self, *args, **kwargs):
+        score = self.base_score
+        if self.max_score and score > self.max_score:
+            score = self.max_score
+        if self.min_score and score < self.min_score:
+            score = self.min_score
+        return score * self.weight
+
+class PerformanceApplication(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    cycle_id = db.Column(db.Integer, db.ForeignKey('performance_cycle.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    status = db.Column(db.String(20), default='draft')
+    submitted_at = db.Column(db.DateTime)
+    submitted_by = db.Column(db.Integer, db.ForeignKey('user.id'))
+    
+    notes = db.Column(db.Text)
+    admin_notes = db.Column(db.Text)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    items = db.relationship('PerformanceApplicationItem', backref='application', lazy='dynamic', cascade='all, delete-orphan')
+    reviews = db.relationship('PerformanceReview', backref='application', lazy='dynamic', cascade='all, delete-orphan')
+    score = db.relationship('PerformanceScore', backref='application', uselist=False, cascade='all, delete-orphan')
+    
+    def get_status_display(self):
+        from config import Config
+        status_map = {
+            'draft': '草稿',
+            'submitted': '已提交',
+            'under_review': '审核中',
+            'approved': '已通过',
+            'rejected': '已驳回',
+            'publicity': '公示中'
+        }
+        return status_map.get(self.status, self.status)
+    
+    def get_total_score(self):
+        total = 0.0
+        for item in self.items:
+            if item.final_score is not None:
+                total += item.final_score
+            elif item.calculated_score is not None:
+                total += item.calculated_score
+        return total
+    
+    def can_edit(self):
+        return self.status in ['draft', 'rejected']
+    
+    def can_submit(self):
+        return self.status == 'draft'
+
+class PerformanceApplicationItem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(db.Integer, db.ForeignKey('performance_application.id'), nullable=False)
+    rule_id = db.Column(db.Integer, db.ForeignKey('scoring_rule.id'))
+    achievement_id = db.Column(db.Integer, db.ForeignKey('achievement.id'))
+    
+    item_type = db.Column(db.String(20))
+    title = db.Column(db.String(500), nullable=False)
+    authors = db.Column(db.String(500))
+    publication = db.Column(db.String(200))
+    publish_date = db.Column(db.Date)
+    
+    description = db.Column(db.Text)
+    evidence_path = db.Column(db.String(500))
+    
+    declared_score = db.Column(db.Float, default=0.0)
+    calculated_score = db.Column(db.Float)
+    final_score = db.Column(db.Float)
+    
+    is_approved = db.Column(db.Boolean)
+    score_comment = db.Column(db.Text)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    def get_item_type_display(self):
+        from config import Config
+        type_map = {
+            'paper': '论文',
+            'patent': '专利',
+            'award': '奖项',
+            'project': '项目',
+            'teaching': '教学',
+            'service': '服务',
+            'other': '其他'
+        }
+        return type_map.get(self.item_type, self.item_type)
+
+class PerformanceReview(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(db.Integer, db.ForeignKey('performance_application.id'), nullable=False)
+    reviewer_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    review_result = db.Column(db.String(20), default='pending')
+    review_comment = db.Column(db.Text)
+    
+    score_adjustment = db.Column(db.Float, default=0.0)
+    adjustment_reason = db.Column(db.Text)
+    
+    reviewed_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    reviewer = db.relationship('User', backref='performance_reviews', foreign_keys=[reviewer_id])
+    
+    def get_review_result_display(self):
+        from config import Config
+        result_map = {
+            'pending': '待审核',
+            'approved': '通过',
+            'rejected': '驳回',
+            'needs_modification': '需修改'
+        }
+        return result_map.get(self.review_result, self.review_result)
+
+class PerformanceScore(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    cycle_id = db.Column(db.Integer, db.ForeignKey('performance_cycle.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    application_id = db.Column(db.Integer, db.ForeignKey('performance_application.id'))
+    
+    total_score = db.Column(db.Float, default=0.0)
+    paper_score = db.Column(db.Float, default=0.0)
+    patent_score = db.Column(db.Float, default=0.0)
+    award_score = db.Column(db.Float, default=0.0)
+    project_score = db.Column(db.Float, default=0.0)
+    teaching_score = db.Column(db.Float, default=0.0)
+    service_score = db.Column(db.Float, default=0.0)
+    other_score = db.Column(db.Float, default=0.0)
+    
+    rank = db.Column(db.Integer)
+    percentile = db.Column(db.Float)
+    grade = db.Column(db.String(20))
+    
+    calculation_note = db.Column(db.Text)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    user = db.relationship('User', backref='performance_scores', foreign_keys=[user_id])
+    reward = db.relationship('PerformanceReward', backref='score', uselist=False)
+    
+    def get_grade_display(self):
+        grade_map = {
+            'excellent': '优秀',
+            'good': '良好',
+            'qualified': '合格',
+            'unqualified': '不合格'
+        }
+        return grade_map.get(self.grade, self.grade)
+
+class PerformancePublicity(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    cycle_id = db.Column(db.Integer, db.ForeignKey('performance_cycle.id'), nullable=False)
+    
+    status = db.Column(db.String(20), default='pending')
+    start_date = db.Column(db.Date)
+    end_date = db.Column(db.Date)
+    
+    publicity_content = db.Column(db.Text)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    objections = db.relationship('PerformancePublicityObjection', backref='publicity', lazy='dynamic', cascade='all, delete-orphan')
+    
+    def get_status_display(self):
+        from config import Config
+        status_map = {
+            'pending': '待公示',
+            'public': '公示中',
+            'objected': '有异议',
+            'resolved': '已解决'
+        }
+        return status_map.get(self.status, self.status)
+    
+    def is_active(self):
+        if not self.start_date or not self.end_date:
+            return False
+        today = datetime.utcnow().date()
+        return self.start_date <= today <= self.end_date and self.status == 'public'
+
+class PerformancePublicityObjection(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    publicity_id = db.Column(db.Integer, db.ForeignKey('performance_publicity.id'), nullable=False)
+    objector_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    target_user_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    
+    content = db.Column(db.Text, nullable=False)
+    evidence_path = db.Column(db.String(500))
+    
+    status = db.Column(db.String(20), default='pending')
+    response = db.Column(db.Text)
+    responder_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    responded_at = db.Column(db.DateTime)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    objector = db.relationship('User', backref='publicity_objections', foreign_keys=[objector_id])
+    target_user = db.relationship('User', backref='objection_targets', foreign_keys=[target_user_id])
+    
+    def get_status_display(self):
+        status_map = {
+            'pending': '待处理',
+            'investigating': '调查中',
+            'resolved': '已解决',
+            'dismissed': '驳回'
+        }
+        return status_map.get(self.status, self.status)
+
+class PerformanceReward(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    cycle_id = db.Column(db.Integer, db.ForeignKey('performance_cycle.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    score_id = db.Column(db.Integer, db.ForeignKey('performance_score.id'))
+    
+    base_amount = db.Column(db.Float, default=0.0)
+    performance_bonus = db.Column(db.Float, default=0.0)
+    special_award = db.Column(db.Float, default=0.0)
+    deduction = db.Column(db.Float, default=0.0)
+    total_amount = db.Column(db.Float, default=0.0)
+    
+    tax_amount = db.Column(db.Float, default=0.0)
+    net_amount = db.Column(db.Float, default=0.0)
+    
+    status = db.Column(db.String(20), default='pending')
+    
+    calculated_at = db.Column(db.DateTime)
+    approved_at = db.Column(db.DateTime)
+    approved_by = db.Column(db.Integer, db.ForeignKey('user.id'))
+    issued_at = db.Column(db.DateTime)
+    
+    payment_reference = db.Column(db.String(100))
+    notes = db.Column(db.Text)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    user = db.relationship('User', backref='performance_rewards', foreign_keys=[user_id])
+    
+    def get_status_display(self):
+        from config import Config
+        status_map = {
+            'pending': '待计算',
+            'calculated': '已计算',
+            'approved': '已审批',
+            'issued': '已发放',
+            'cancelled': '已取消'
+        }
+        return status_map.get(self.status, self.status)
+    
+    def calculate_total(self):
+        self.total_amount = (
+            self.base_amount + 
+            self.performance_bonus + 
+            self.special_award - 
+            self.deduction
+        )
+        return self.total_amount

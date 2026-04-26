@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}{% if rule %}编辑{% else %}新建{% endif %}评分规则 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.index') }}">绩效考核</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.cycle_detail', cycle_id=cycle.id) }}">{{ cycle.name }}</a></li>
+                <li class="breadcrumb-item active">{% if rule %}编辑{% else %}新建{% endif %}评分规则</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-10 offset-md-1">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-rules"></i> {% if rule %}编辑{% else %}新建{% endif %}评分规则
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label for="rule_type" class="form-label">规则类型 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="rule_type" name="rule_type" required>
+                                <option value="">请选择类型</option>
+                                {% for value, label in rule_type_choices %}
+                                <option value="{{ value }}" {% if rule and rule.rule_type == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="category" class="form-label">一级分类</label>
+                            <input type="text" class="form-control" id="category" name="category" 
+                                   value="{{ rule.category if rule else '' }}"
+                                   placeholder="例如：SCI论文">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="sub_category" class="form-label">二级分类</label>
+                            <input type="text" class="form-control" id="sub_category" name="sub_category" 
+                                   value="{{ rule.sub_category if rule else '' }}"
+                                   placeholder="例如：一区">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="level" class="form-label">级别/等级</label>
+                            <input type="text" class="form-control" id="level" name="level" 
+                                   value="{{ rule.level if rule else '' }}"
+                                   placeholder="例如：国家级">
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h6 class="text-muted mb-3"><i class="bi bi-calculator"></i> 评分设置</h6>
+
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label for="base_score" class="form-label">基础分</label>
+                            <input type="number" class="form-control" id="base_score" name="base_score" 
+                                   value="{{ rule.base_score if rule else '0' }}" step="0.01">
+                            <div class="form-text">每项成果的基础得分</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="min_score" class="form-label">最低分</label>
+                            <input type="number" class="form-control" id="min_score" name="min_score" 
+                                   value="{{ rule.min_score if rule else '0' }}" step="0.01">
+                            <div class="form-text">该项的最低得分</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="max_score" class="form-label">最高分（可选）</label>
+                            <input type="number" class="form-control" id="max_score" name="max_score" 
+                                   value="{{ rule.max_score if rule and rule.max_score else '' }}" step="0.01">
+                            <div class="form-text">该项的最高得分（为空不限制）</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="weight" class="form-label">权重系数</label>
+                            <input type="number" class="form-control" id="weight" name="weight" 
+                                   value="{{ rule.weight if rule else '1' }}" step="0.01">
+                            <div class="form-text">得分乘以权重系数</div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row mb-3">
+                        <div class="col-md-2">
+                            <label for="sort_order" class="form-label">排序</label>
+                            <input type="number" class="form-control" id="sort_order" name="sort_order" 
+                                   value="{{ rule.sort_order if rule else '0' }}">
+                            <div class="form-text">数值越小越靠前</div>
+                        </div>
+                        <div class="col-md-10">
+                            <div class="form-check mt-4">
+                                <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
+                                       {% if not rule or rule.is_active %}checked{% endif %}>
+                                <label class="form-check-label" for="is_active">
+                                    启用此规则
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">规则描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="2"
+                                  placeholder="描述此评分规则的适用范围...">{{ rule.description if rule else '' }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="conditions" class="form-label">特殊条件（JSON格式）</label>
+                        <textarea class="form-control" id="conditions" name="conditions" rows="3"
+                                  placeholder='例如：{"min_authors": 1, "impact_factor_min": 2.0}'>{{ rule.conditions if rule else '' }}</textarea>
+                        <div class="form-text">用于高级条件判断，可选</div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('performance.cycle_detail', cycle_id=cycle.id) }}" class="btn btn-secondary">
+                            取消
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> {% if rule %}保存修改{% else %}创建规则{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if not rule %}
+<div class="row mt-4">
+    <div class="col-md-10 offset-md-1">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-lightbulb"></i> 规则类型说明
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6><i class="bi bi-journal text-info"></i> 论文</h6>
+                        <p class="text-muted small">用于学术论文评分，可按期刊分区、影响因子等设置不同分值</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="bi bi-patch-check text-success"></i> 专利</h6>
+                        <p class="text-muted small">用于专利评分，可按发明专利、实用新型等设置不同分值</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="bi bi-trophy text-warning"></i> 奖项</h6>
+                        <p class="text-muted small">用于获奖评分，可按国家级、省部级等设置不同分值</p>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <h6><i class="bi bi-folder text-primary"></i> 项目</h6>
+                        <p class="text-muted small">用于科研项目评分，可按项目级别、经费额度等设置不同分值</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="bi bi-mortarboard text-secondary"></i> 教学</h6>
+                        <p class="text-muted small">用于教学业绩评分，可按课时、教学成果等设置不同分值</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="bi bi-people text-dark"></i> 服务</h6>
+                        <p class="text-muted small">用于社会服务评分，如咨询服务、科普推广等</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

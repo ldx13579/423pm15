@@ -42,7 +42,8 @@ class Config:
         'PROJECT_DEADLINE': 'project_deadline',
         'EXPENSE_PENDING': 'expense_pending',
         'ACHIEVEMENT_RESULT': 'achievement_result',
-        'EQUIPMENT_RESERVATION': 'equipment_reservation'
+        'EQUIPMENT_RESERVATION': 'equipment_reservation',
+        'PERFORMANCE_NOTIFICATION': 'performance_notification'
     }
     
     ROLE = {
@@ -52,3 +53,55 @@ class Config:
     }
     
     SCHEDULE_REMINDER_DAYS = 7
+    
+    PERFORMANCE_CYCLE_STATUS = {
+        'DRAFT': 'draft',
+        'OPEN': 'open',
+        'REVIEW': 'review',
+        'PUBLICITY': 'publicity',
+        'COMPLETED': 'completed',
+        'ARCHIVED': 'archived'
+    }
+    
+    PERFORMANCE_APPLICATION_STATUS = {
+        'DRAFT': 'draft',
+        'SUBMITTED': 'submitted',
+        'UNDER_REVIEW': 'under_review',
+        'APPROVED': 'approved',
+        'REJECTED': 'rejected',
+        'PUBLICITY': 'publicity'
+    }
+    
+    PERFORMANCE_REVIEW_RESULT = {
+        'PENDING': 'pending',
+        'APPROVED': 'approved',
+        'REJECTED': 'rejected',
+        'NEEDS_MODIFICATION': 'needs_modification'
+    }
+    
+    PERFORMANCE_PUBLICITY_STATUS = {
+        'PENDING': 'pending',
+        'PUBLIC': 'public',
+        'OBJECTED': 'objected',
+        'RESOLVED': 'resolved'
+    }
+    
+    PERFORMANCE_REWARD_STATUS = {
+        'PENDING': 'pending',
+        'CALCULATED': 'calculated',
+        'APPROVED': 'approved',
+        'ISSUED': 'issued',
+        'CANCELLED': 'cancelled'
+    }
+    
+    SCORING_RULE_TYPE = {
+        'PAPER': 'paper',
+        'PATENT': 'patent',
+        'AWARD': 'award',
+        'PROJECT': 'project',
+        'TEACHING': 'teaching',
+        'SERVICE': 'service',
+        'OTHER': 'other'
+    }
+    
+    DEFAULT_PUBLICITY_DAYS = 7

@@ -54,8 +54,9 @@ def create_app(config_class=Config):
     from app.routes.equipment import equipment
     from app.routes.notification import notification
     from app.routes.main import main
+    from app.routes.performance import performance
     
-    for bp in [auth, project, budget, achievement, equipment, notification, main]:
+    for bp in [auth, project, budget, achievement, equipment, notification, main, performance]:
         bp.before_request(check_password_version)
     
     app.register_blueprint(auth, url_prefix='/auth')
@@ -64,6 +65,7 @@ def create_app(config_class=Config):
     app.register_blueprint(achievement, url_prefix='/achievement')
     app.register_blueprint(equipment, url_prefix='/equipment')
     app.register_blueprint(notification, url_prefix='/notification')
+    app.register_blueprint(performance, url_prefix='/performance')
     app.register_blueprint(main)
     
     with app.app_context():
