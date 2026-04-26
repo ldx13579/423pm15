@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}绩效申报详情 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.index') }}">绩效考核</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.cycle_detail', cycle_id=application.cycle_id) }}">{{ application.cycle.name }}</a></li>
+                <li class="breadcrumb-item active">绩效申报详情</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-file-earmark-text"></i> 绩效申报详情
+                    {% if application.status == 'draft' %}
+                    <span class="badge bg-secondary ms-2">草稿</span>
+                    {% elif application.status == 'submitted' %}
+                    <span class="badge bg-primary ms-2">已提交</span>
+                    {% elif application.status == 'approved' %}
+                    <span class="badge bg-success ms-2">已通过</span>
+                    {% elif application.status == 'rejected' %}
+                    <span class="badge bg-danger ms-2">已驳回</span>
+                    {% endif %}
+                </div>
+                <div class="btn-group">
+                    {% if application.status in ['draft', 'rejected'] and application.user_id == current_user.id %}
+                    <a href="{{ url_for('performance.edit_application', application_id=application.id) }}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                    {% endif %}
+                    {% if application.status == 'draft' and application.user_id == current_user.id %}
+                    <form action="{{ url_for('performance.submit_application', application_id=application.id) }}" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-primary btn-sm" onclick="return confirm('确定要提交绩效申报吗？')">
+                            <i class="bi bi-check-circle"></i> 提交
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% if (current_user.is_admin() or current_user.is_secretary()) and application.status == 'submitted' %}
+                    <a href="{{ url_for('performance.review_application', application_id=application.id) }}" class="btn btn-warning btn-sm">
+                        <i class="bi bi-clipboard-check"></i> 审核
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <strong>申报人：</strong>{{ application.user.username }}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>所属周期：</strong>{{ application.cycle.name }}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>创建时间：</strong>{{ application.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-4">
+                        <strong>提交时间：</strong>
+                        {% if application.submitted_at %}
+                        {{ application.submitted_at.strftime('%Y-%m-%d %H:%M') }}
+                        {% else %}
+                        <span class="text-muted">未提交</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>成果项数：</strong>{{ application.items.count() }} 项
+                    </div>
+                    <div class="col-md-4">
+                        <strong>申报总分：</strong>
+                        {% set total = application.get_total_score() %}
+                        {% if total is not none %}
+                        <span class="fw-bold text-primary">{{ total }} 分</span>
+                        {% else %}
+                        <span class="text-muted">待计算</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if application.notes %}
+                <div class="row mt-2">
+                    <div class="col-md-12">
+                        <strong>备注：</strong>{{ application.notes }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-check"></i> 申报成果明细
+            </div>
+            <div class="card-body">
+                {% if items %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="5%">#</th>
+                                <th width="12%">类型</th>
+                                <th width="20%">成果标题</th>
+                                <th width="13%">作者/发明人</th>
+                                <th width="10%">发表日期</th>
+                                <th width="10%">申报分</th>
+                                <th width="10%">计算分</th>
+                                <th width="10%">最终分</th>
+                                <th width="10%">状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>
+                                    {% if item.item_type == 'paper' %}
+                                    <span class="badge bg-info">论文</span>
+                                    {% elif item.item_type == 'patent' %}
+                                    <span class="badge bg-success">专利</span>
+                                    {% elif item.item_type == 'award' %}
+                                    <span class="badge bg-warning">奖项</span>
+                                    {% elif item.item_type == 'project' %}
+                                    <span class="badge bg-primary">项目</span>
+                                    {% elif item.item_type == 'teaching' %}
+                                    <span class="badge bg-secondary">教学</span>
+                                    {% elif item.item_type == 'service' %}
+                                    <span class="badge bg-dark">服务</span>
+                                    {% else %}
+                                    <span class="badge bg-light text-dark">其他</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ item.title }}</strong>
+                                    {% if item.publication %}
+                                    <br><small class="text-muted">{{ item.publication }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.authors or '-' }}</td>
+                                <td>
+                                    {% if item.publish_date %}
+                                    {{ item.publish_date.strftime('%Y-%m-%d') }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.declared_score }}</td>
+                                <td>
+                                    {% if item.calculated_score is not none %}
+                                    {{ item.calculated_score }}
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold text-primary">
+                                    {% if item.final_score is not none %}
+                                    {{ item.final_score }}
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.is_approved %}
+                                    <span class="badge bg-success">通过</span>
+                                    {% elif item.is_approved == False %}
+                                    <span class="badge bg-danger">不通过</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">待审核</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="5" class="text-end fw-bold">总计：</td>
+                                <td class="fw-bold">{{ items|sum(attribute='declared_score') }}</td>
+                                <td class="fw-bold">
+                                    {% set calc_total = items|selectattr('calculated_score')|sum(attribute='calculated_score') %}
+                                    {% if calc_total > 0 %}{{ calc_total }}{% else %}-{% endif %}
+                                </td>
+                                <td class="fw-bold text-primary">
+                                    {% set final_total = application.get_total_score() %}
+                                    {% if final_total is not none %}{{ final_total }}{% else %}-{% endif %}
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <p class="text-muted mb-0">暂无成果项</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if reviews %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> 审核记录
+            </div>
+            <div class="card-body">
+                {% for review in reviews %}
+                <div class="border rounded p-3 mb-3 
+                    {% if review.review_result == 'approved' %}border-success
+                    {% elif review.review_result == 'rejected' %}border-danger
+                    {% else %}border-warning{% endif %}">
+                    <div class="d-flex justify-content-between mb-2">
+                        <div>
+                            <strong>审核人：</strong>{{ review.reviewer.username if review.reviewer else '系统' }}
+                            <span class="ms-3">
+                                {% if review.review_result == 'approved' %}
+                                <span class="badge bg-success">通过</span>
+                                {% elif review.review_result == 'rejected' %}
+                                <span class="badge bg-danger">驳回</span>
+                                {% elif review.review_result == 'needs_modification' %}
+                                <span class="badge bg-warning">需修改</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <small class="text-muted">{{ review.reviewed_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                    </div>
+                    {% if review.review_comment %}
+                    <p class="mb-2"><strong>审核意见：</strong>{{ review.review_comment }}</p>
+                    {% endif %}
+                    {% if review.score_adjustment != 0 %}
+                    <p class="mb-0">
+                        <strong>分数调整：</strong>
+                        <span class="{% if review.score_adjustment > 0 %}text-success{% else %}text-danger{% endif %}">
+                            {{ '+' if review.score_adjustment > 0 else '' }}{{ review.score_adjustment }} 分
+                        </span>
+                        {% if review.adjustment_reason %}
+                        <span class="text-muted ms-2">({{ review.adjustment_reason }})</span>
+                        {% endif %}
+                    </p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

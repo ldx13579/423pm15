@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}编辑绩效申报 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.index') }}">绩效考核</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('performance.cycle_detail', cycle_id=application.cycle_id) }}">{{ application.cycle.name }}</a></li>
+                <li class="breadcrumb-item active">编辑绩效申报</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="bi bi-file-earmark-text"></i> 绩效申报 - {{ application.cycle.name }}
+                    {% if application.status == 'draft' %}
+                    <span class="badge bg-secondary ms-2">草稿</span>
+                    {% elif application.status == 'rejected' %}
+                    <span class="badge bg-danger ms-2">已驳回，可修改</span>
+                    {% endif %}
+                </span>
+                <span class="text-muted">
+                    申报人：{{ application.user.username }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>创建时间：</strong>{{ application.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </div>
+                    <div class="col-md-6">
+                        {% if application.submitted_at %}
+                        <strong>提交时间：</strong>{{ application.submitted_at.strftime('%Y-%m-%d %H:%M') }}
+                        {% else %}
+                        <strong>状态：</strong>尚未提交
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form method="POST" id="mainForm">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-list-check"></i> 已添加的成果项
+                    <span class="badge bg-primary ms-2">{{ items|length }} 项</span>
+                </div>
+                <div class="card-body">
+                    {% if items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="5%">#</th>
+                                    <th width="15%">类型</th>
+                                    <th width="25%">成果标题</th>
+                                    <th width="15%">作者/发明人</th>
+                                    <th width="10%">发表日期</th>
+                                    <th width="10%">申报分</th>
+                                    <th width="20%">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in items %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>
+                                        {% if item.item_type == 'paper' %}
+                                        <span class="badge bg-info">论文</span>
+                                        {% elif item.item_type == 'patent' %}
+                                        <span class="badge bg-success">专利</span>
+                                        {% elif item.item_type == 'award' %}
+                                        <span class="badge bg-warning">奖项</span>
+                                        {% elif item.item_type == 'project' %}
+                                        <span class="badge bg-primary">项目</span>
+                                        {% elif item.item_type == 'teaching' %}
+                                        <span class="badge bg-secondary">教学</span>
+                                        {% elif item.item_type == 'service' %}
+                                        <span class="badge bg-dark">服务</span>
+                                        {% else %}
+                                        <span class="badge bg-light text-dark">其他</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ item.title }}</strong>
+                                        {% if item.publication %}
+                                        <br><small class="text-muted">{{ item.publication }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ item.authors or '-' }}</td>
+                                    <td>
+                                        {% if item.publish_date %}
+                                        {{ item.publish_date.strftime('%Y-%m-%d') }}
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+                                    <td class="fw-bold text-primary">{{ item.declared_score }}</td>
+                                    <td>
+                                        <form action="{{ url_for('performance.delete_application_item', item_id=item.id) }}" method="POST" class="d-inline" onsubmit="return confirm('确定要删除此项吗？')">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i> 删除
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <td colspan="5" class="text-end fw-bold">总计：</td>
+                                    <td class="fw-bold text-primary">{{ items|sum(attribute='declared_score') }}</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-file-earmark-plus text-muted" style="font-size: 3rem;"></i>
+                        <p class="text-muted mt-3">暂无成果项，请使用下方表单添加</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-plus-square"></i> 添加成果项
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('performance.add_application_item', application_id=application.id) }}" method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label for="item_type" class="form-label">成果类型 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="item_type" name="item_type" required>
+                                <option value="">请选择类型</option>
+                                {% for value, label in rule_type_choices %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="rule_id" class="form-label">匹配评分规则</label>
+                            <select class="form-select" id="rule_id" name="rule_id">
+                                <option value="">选择规则（自动计算分数）</option>
+                                {% for rule in rules %}
+                                <option value="{{ rule.id }}" data-type="{{ rule.rule_type }}">
+                                    {{ rule.category or rule.rule_type }}{% if rule.level %} - {{ rule.level }}{% endif %} ({{ rule.base_score }}分)
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="achievement_id" class="form-label">从已审核成果选择</label>
+                            <select class="form-select" id="achievement_id" name="achievement_id">
+                                <option value="">或从已审核成果中选择</option>
+                                {% for achievement in achievements %}
+                                <option value="{{ achievement.id }}" data-type="{{ achievement.achievement_type }}">
+                                    [{{ achievement.achievement_type }}] {{ achievement.title }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label for="title" class="form-label">成果标题 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="title" name="title" required
+                                   placeholder="例如：基于深度学习的图像识别研究">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="declared_score" class="form-label">申报分数</label>
+                            <input type="number" class="form-control" id="declared_score" name="declared_score" 
+                                   value="0" step="0.01"
+                                   placeholder="不选规则时请手动填写">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="authors" class="form-label">作者/发明人</label>
+                            <input type="text" class="form-control" id="authors" name="authors"
+                                   placeholder="例如：张三, 李四, 王五">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="publication" class="form-label">期刊/会议/发布单位</label>
+                            <input type="text" class="form-control" id="publication" name="publication"
+                                   placeholder="例如：Nature">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="publish_date" class="form-label">发表/授权日期</label>
+                            <input type="date" class="form-control" id="publish_date" name="publish_date">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">成果说明</label>
+                        <textarea class="form-control" id="description" name="description" rows="2"
+                                  placeholder="简要描述成果的主要内容和贡献..."></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-plus"></i> 添加成果项
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form method="POST">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-card-text"></i> 申报备注
+                </div>
+                <div class="card-body">
+                    <textarea class="form-control" name="notes" rows="2"
+                              placeholder="如有需要说明的内容，请在此填写...">{{ application.notes or '' }}</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between">
+        <a href="{{ url_for('performance.cycle_detail', cycle_id=application.cycle_id) }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> 返回
+        </a>
+        <div class="btn-group">
+            <button type="submit" name="action" value="save" class="btn btn-outline-primary">
+                <i class="bi bi-save"></i> 保存草稿
+            </button>
+            <button type="submit" name="action" value="submit" class="btn btn-primary"
+                    onclick="return confirm('确定要提交绩效申报吗？提交后将进入审核阶段，无法再修改。')">
+                <i class="bi bi-check-circle"></i> 提交申报
+            </button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('achievement_id').addEventListener('change', function() {
+    if (this.value) {
+        const selectedOption = this.options[this.selectedIndex];
+        const achievementType = selectedOption.getAttribute('data-type');
+        const title = selectedOption.text.replace(/^\[.*?\]\s*/, '');
+        
+        document.getElementById('item_type').value = achievementType;
+        document.getElementById('title').value = title;
+    }
+});
+
+document.getElementById('rule_id').addEventListener('change', function() {
+    if (this.value) {
+        const selectedOption = this.options[this.selectedIndex];
+        const ruleType = selectedOption.getAttribute('data-type');
+        
+        const scoreMatch = selectedOption.text.match(/\((\d+(\.\d+)?)分\)/);
+        if (scoreMatch) {
+            document.getElementById('declared_score').value = scoreMatch[1];
+        }
+        
+        document.getElementById('item_type').value = ruleType;
+    }
+});
+</script>
+{% endblock %}

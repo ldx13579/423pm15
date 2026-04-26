@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}通知列表 - 科研管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3">通知中心</h1>
+    <form method="POST" action="{{ url_for('notification.mark_read') }}" style="display:inline;">
+        <button type="submit" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-check2-all"></i> 全部标记已读
+        </button>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if notifications %}
+        <div class="list-group list-group-flush">
+            {% for notification in notifications %}
+            <a href="{{ url_for('notification.detail', notification_id=notification.id) }}" 
+               class="list-group-item list-group-item-action {% if not notification.is_read %}bg-light{% endif %}">
+                <div class="d-flex w-100 justify-content-between">
+                    <h6 class="mb-1">
+                        {% if not notification.is_read %}
+                        <span class="badge bg-primary me-2">新</span>
+                        {% endif %}
+                        {{ notification.title }}
+                    </h6>
+                    <small class="text-muted">
+                        {{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </small>
+                </div>
+                <p class="mb-1 text-muted small">
+                    {% set safe_content = notification.get_safe_content() %}
+                    {{ safe_content|truncate(100) }}
+                </p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">
+                        <i class="bi bi-tag"></i> {{ notification.get_type_display() }}
+                    </small>
+                    {% if not notification.is_read %}
+                    <form method="POST" action="{{ url_for('notification.mark_read') }}" 
+                          style="display:inline;" onclick="event.stopPropagation();">
+                        <input type="hidden" name="notification_id" value="{{ notification.id }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">标记已读</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        {% if pagination.pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('notification.list_notifications', page=pagination.prev_num) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for page in pagination.iter_pages() %}
+                {% if page %}
+                <li class="page-item {% if page == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('notification.list_notifications', page=page) }}">{{ page }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('notification.list_notifications', page=pagination.next_num) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-bell text-muted display-1"></i>
+            <h5 class="text-muted mt-3">暂无通知</h5>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
