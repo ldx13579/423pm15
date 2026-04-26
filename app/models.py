@@ -645,3 +645,89 @@ class PerformanceReward(db.Model):
             self.deduction
         )
         return self.total_amount
+
+class SystemConfig(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    config_key = db.Column(db.String(100), unique=True, nullable=False)
+    config_value = db.Column(db.Text, nullable=False)
+    config_type = db.Column(db.String(20), default='string')
+    description = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    @staticmethod
+    def get(key, default=None):
+        config = SystemConfig.query.filter_by(config_key=key).first()
+        if config is None:
+            return default
+        if config.config_type == 'int':
+            return int(config.config_value)
+        elif config.config_type == 'float':
+            return float(config.config_value)
+        elif config.config_type == 'bool':
+            return config.config_value.lower() in ('true', '1', 'yes')
+        return config.config_value
+
+    @staticmethod
+    def set(key, value, config_type='string', description=None):
+        config = SystemConfig.query.filter_by(config_key=key).first()
+        if config is None:
+            config = SystemConfig(config_key=key)
+        config.config_value = str(value)
+        config.config_type = config_type
+        if description:
+            config.description = description
+        db.session.add(config)
+        db.session.commit()
+        return config
+
+    @staticmethod
+    def get_all():
+        configs = SystemConfig.query.order_by(SystemConfig.config_key).all()
+        return {c.config_key: c for c in configs}
+
+class RewardConfig:
+    BASE_AMOUNT = 'reward.base_amount'
+    EXCELLENT_BONUS = 'reward.bonus.excellent'
+    GOOD_BONUS = 'reward.bonus.good'
+    QUALIFIED_BONUS = 'reward.bonus.qualified'
+    TAX_THRESHOLD = 'reward.tax.threshold'
+    TAX_RATE = 'reward.tax.rate'
+
+    DEFAULTS = {
+        BASE_AMOUNT: (5000.0, 'float', '绩效奖励基础金额（元）'),
+        EXCELLENT_BONUS: (3000.0, 'float', '优秀绩效奖金（元）'),
+        GOOD_BONUS: (2000.0, 'float', '良好绩效奖金（元）'),
+        QUALIFIED_BONUS: (1000.0, 'float', '合格绩效奖金（元）'),
+        TAX_THRESHOLD: (5000.0, 'float', '计税起征点（元）'),
+        TAX_RATE: (0.2, 'float', '税率（小数）'),
+    }
+
+    @staticmethod
+    def initialize_defaults():
+        for key, (value, config_type, description) in RewardConfig.DEFAULTS.items():
+            existing = SystemConfig.query.filter_by(config_key=key).first()
+            if not existing:
+                SystemConfig.set(key, value, config_type, description)
+
+    @staticmethod
+    def get_base_amount():
+        return SystemConfig.get(RewardConfig.BASE_AMOUNT, RewardConfig.DEFAULTS[RewardConfig.BASE_AMOUNT][0])
+
+    @staticmethod
+    def get_bonus_by_grade(grade):
+        bonus_map = {
+            'excellent': SystemConfig.get(RewardConfig.EXCELLENT_BONUS, RewardConfig.DEFAULTS[RewardConfig.EXCELLENT_BONUS][0]),
+            'good': SystemConfig.get(RewardConfig.GOOD_BONUS, RewardConfig.DEFAULTS[RewardConfig.GOOD_BONUS][0]),
+            'qualified': SystemConfig.get(RewardConfig.QUALIFIED_BONUS, RewardConfig.DEFAULTS[RewardConfig.QUALIFIED_BONUS][0]),
+            'unqualified': 0.0,
+        }
+        return bonus_map.get(grade, 0.0)
+
+    @staticmethod
+    def calculate_tax(total_amount):
+        threshold = SystemConfig.get(RewardConfig.TAX_THRESHOLD, RewardConfig.DEFAULTS[RewardConfig.TAX_THRESHOLD][0])
+        rate = SystemConfig.get(RewardConfig.TAX_RATE, RewardConfig.DEFAULTS[RewardConfig.TAX_RATE][0])
+        if total_amount > threshold:
+            return total_amount * rate
+        return 0.0

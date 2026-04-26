@@ -9,14 +9,12 @@ from config import Config
 
 notification = Blueprint('notification', __name__)
 
-DEFAULT_NOTIFICATION_CONTENT = '暂无详细内容，请查看关联项目了解更多信息。'
-
 def create_notification(user_id, notification_type, title, content=None, related_type=None, related_id=None):
     notification = Notification(
         user_id=user_id,
         notification_type=notification_type,
         title=title,
-        content=content if content and content.strip() else DEFAULT_NOTIFICATION_CONTENT,
+        content=content if content and content.strip() else Notification.DEFAULT_CONTENT,
         related_type=related_type,
         related_id=related_id
     )

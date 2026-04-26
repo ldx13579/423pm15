@@ -4,7 +4,7 @@ from app.models import (
     PerformanceCycle, ScoringRule, PerformanceApplication, 
     PerformanceApplicationItem, PerformanceReview, PerformanceScore,
     PerformancePublicity, PerformancePublicityObjection, PerformanceReward,
-    Achievement, User, Notification
+    Achievement, User, Notification, RewardConfig
 )
 from app import db
 from datetime import datetime, date
@@ -1004,6 +1004,8 @@ def calculate_rewards(cycle_id):
     
     cycle = PerformanceCycle.query.get_or_404(cycle_id)
     
+    RewardConfig.initialize_defaults()
+    
     scores = PerformanceScore.query.filter_by(
         cycle_id=cycle_id
     ).all()
@@ -1016,18 +1018,11 @@ def calculate_rewards(cycle_id):
         if existing_reward:
             continue
         
-        base_amount = 5000.0
-        
-        performance_bonus = 0.0
-        if score.grade == 'excellent':
-            performance_bonus = 3000.0
-        elif score.grade == 'good':
-            performance_bonus = 2000.0
-        elif score.grade == 'qualified':
-            performance_bonus = 1000.0
+        base_amount = RewardConfig.get_base_amount()
+        performance_bonus = RewardConfig.get_bonus_by_grade(score.grade)
         
         total_amount = base_amount + performance_bonus
-        tax_amount = total_amount * 0.2 if total_amount > 5000 else 0
+        tax_amount = RewardConfig.calculate_tax(total_amount)
         net_amount = total_amount - tax_amount
         
         reward = PerformanceReward(
